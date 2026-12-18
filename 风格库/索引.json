@@ -1,0 +1,38 @@
+{
+  "schemaVersion": "1.0",
+  "defaultStyle": "小lin说",
+  "updatedAt": "2026-12-17",
+  "architecture": {
+    "skill": "财经剪辑 Skill 负责通用制片流程（原声分析、分阶段审阅（文字分镜 → 逐镜视觉方案 → 静态关键帧 → 原声动效）、渲染交付、安全区与合规门禁、沉淀闭环），不写死单一视觉风格",
+    "styleLibrary": "风格库/<风格名>/ 独立封装每种风格的规范、原片参考帧、皮肤基线 CSS 与动效库，按本期文案逻辑确定表达后再选用，支持完全原创",
+    "componentLibrary": "../财经剪辑组件库/ 沉淀自家项目审定通过的可复用成品组件，可跨风格按需复用"
+  },
+  "styles": [
+    {
+      "id": "xiaolin",
+      "name": "小lin说",
+      "dir": "小lin说",
+      "status": "active",
+      "isDefault": true,
+      "tagline": "v3.0 统一版：视觉 8 大类 × 动效专属 11 分类（逻辑图解 6 类重仓）× 23 个参数化骨架 × 27 段慢放切片 × 48 张参考帧",
+      "spec": "小lin说/风格规范.md",
+      "skinCss": "小lin说/皮肤基线.css",
+      "motionCss": "小lin说/动效库/动效基线.css",
+      "manifest": "小lin说/清单.json",
+      "referenceVideosDir": "../参考视频/小lin说"
+    },
+    {
+      "id": "wenyifei",
+      "name": "温义飞",
+      "dir": "温义飞",
+      "status": "active_opening",
+      "isDefault": false,
+      "tagline": "零真人前置钩子、暖米白/暗色情绪底纹一镜横移、锋利衬线大字与物理隐喻（已完成四片开头拆解与 19 张参考帧沉淀）",
+      "spec": "../参考视频/温义飞_风格分析/温义飞开头剪辑拆解｜四条原片精读.md",
+      "skinCss": "温义飞/皮肤基线.css",
+      "motionCss": "温义飞/动效库/动效清单.json",
+      "manifest": "温义飞/清单.json",
+      "referenceVideosDir": "../参考视频/温义飞"
+    }
+  ]
+}

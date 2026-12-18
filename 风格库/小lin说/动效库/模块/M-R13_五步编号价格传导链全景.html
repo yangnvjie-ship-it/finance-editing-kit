@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-R13 五步编号价格传导链全景（小Lin说动效库）</title>
+<link rel="stylesheet" href="../../字体/字体表.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #07090e; overflow: hidden; }
+  .viewport-shell { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage {
+    width: 1080px; height: 1920px; flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate; transform-origin: center center;
+    background: #080a10;
+    color: #f2f4f8;
+    font-family: var(--xl-font-sans, "PingFang SC", sans-serif);
+    --board-border: rgba(128, 150, 212, 0.56);
+    --title-gold: #DFD2A9;
+    --accent-blue: #6F8FD6;
+  }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.72);
+    pointer-events: none; z-index: 95; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* 暗蓝灰数据大屏背景 */
+  .studio-backdrop {
+    position: absolute; inset: 0; z-index: 1;
+    background:
+      radial-gradient(ellipse 90% 60% at 50% 45%, #161c28 0%, #0b0e16 62%, #05070b 100%);
+  }
+  .studio-backdrop::before {
+    content: ""; position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(128, 150, 212, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(128, 150, 212, 0.035) 1px, transparent 1px);
+    background-size: 90px 90px;
+  }
+
+  /* 2.5D 摄像机承载容器（特写逐级跟随 -> 末段拉远回正全景） */
+  .camera-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    perspective: 1500px;
+    overflow: visible;
+  }
+  .board-rig {
+    position: absolute;
+    left: 118px;
+    top: 238px;
+    width: 844px;
+    height: 1168px;
+    transform-origin: 422px 584px;
+    transform-style: preserve-3d;
+    will-change: transform, filter;
+  }
+
+  /* 暗黑蓝边总览主面板（严格位于安全区 x:118..962, y:238..1406，下方留白给字幕） */
+  .chain-board {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 22px;
+    background: linear-gradient(180deg, rgba(16, 20, 30, 0.96) 0%, rgba(12, 15, 23, 0.97) 100%);
+    border: 2.2px solid var(--board-border);
+    box-shadow:
+      0 34px 86px rgba(0, 0, 0, 0.78),
+      0 0 28px rgba(105, 132, 208, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    padding: 22px 34px 26px;
+    overflow: hidden;
+  }
+
+  /* 顶部纤细装饰花纹与四角花饰 */
+  .board-ornament-top {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 10px;
+    opacity: 0.72;
+  }
+  .board-header {
+    text-align: center;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(160, 178, 224, 0.22);
+    margin-bottom: 20px;
+  }
+  .board-title-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+  }
+  .board-title-dash {
+    width: 46px; height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(223, 210, 169, 0.75), transparent);
+  }
+  .board-title {
+    display: inline-block;
+    transform: scaleX(0.92);
+    font-family: var(--xl-font-sub, "XLGuanHei", sans-serif);
+    font-weight: 400;
+    font-size: 54px;
+    line-height: 1.1;
+    letter-spacing: 4px;
+    background: linear-gradient(180deg, #F5ECCB 0%, #DCCB94 58%, #AA9863 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 4px 14px rgba(0, 0, 0, 0.65));
+  }
+  .board-sub {
+    margin-top: 8px;
+    font-family: var(--xl-font-sans, "XLNotoSans", sans-serif);
+    font-size: 18px;
+    font-weight: 400;
+    letter-spacing: 2px;
+    color: rgba(176, 186, 210, 0.80);
+  }
+
+  /* 五步卡片与左右交替 S 形虚线连接层 */
+  .steps-canvas {
+    position: relative;
+    width: 776px;
+    height: 920px;
+    margin: 0 auto;
+  }
+  .arrows-svg {
+    position: absolute;
+    inset: 0;
+    width: 776px;
+    height: 920px;
+    z-index: 6;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .s-arrow {
+    fill: none;
+    stroke: rgba(232, 238, 252, 0.82);
+    stroke-width: 3;
+    stroke-dasharray: 8 7;
+    stroke-linecap: round;
+    transition: opacity 0.2s;
+  }
+  .s-head {
+    fill: rgba(236, 242, 255, 0.92);
+  }
+
+  .step-card {
+    position: absolute;
+    left: 74px;
+    width: 628px;
+    height: 158px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #273047 0%, #1c2234 55%, #161b29 100%);
+    border: 1.8px solid rgba(176, 194, 240, 0.36);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    padding: 0 28px 0 24px;
+    will-change: transform, opacity, filter;
+  }
+  .step-card::after {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 9px;
+    border: 1.5px dashed rgba(255, 255, 255, 0.24);
+    pointer-events: none;
+    z-index: 4;
+  }
+  .step-card.is-active {
+    border-color: rgba(236, 244, 255, 0.92);
+    box-shadow:
+      0 18px 42px rgba(0, 0, 0, 0.65),
+      0 0 26px rgba(138, 174, 255, 0.28);
+  }
+  .step-art {
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 64%;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .step-art svg { width: 100%; height: 100%; display: block; }
+  .step-scrim {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: linear-gradient(90deg, rgba(28, 35, 54, 0.96) 0%, rgba(28, 35, 54, 0.72) 52%, rgba(24, 30, 46, 0.08) 100%);
+  }
+
+  .step-num {
+    position: relative;
+    z-index: 5;
+    width: 74px;
+    flex: none;
+    font-family: var(--xl-font-num, "XLOswald", sans-serif);
+    font-weight: 700;
+    font-size: 100px;
+    line-height: 1;
+    color: rgba(196, 208, 235, 0.48);
+    text-align: center;
+    margin-right: 14px;
+  }
+  .step-card.is-active .step-num {
+    color: rgba(235, 242, 255, 0.72);
+  }
+
+  .step-body {
+    position: relative;
+    z-index: 5;
+    max-width: 360px;
+  }
+  .step-kicker {
+    display: block;
+    transform-origin: left center;
+    transform: scaleX(0.92);
+    font-family: var(--xl-font-sub, "XLGuanHei", sans-serif);
+    font-size: 26px;
+    font-weight: 400;
+    color: #DCE3F2;
+    letter-spacing: 2px;
+    line-height: 1.05;
+    margin-bottom: 2px;
+  }
+  .step-title {
+    display: inline-block;
+    transform-origin: left center;
+    transform: scaleX(0.90);
+    font-family: var(--xl-font-sub, "XLGuanHei", sans-serif);
+    font-weight: 400;
+    font-size: 54px;
+    line-height: 1.1;
+    letter-spacing: 2px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #E2E8F5 65%, #BCC6DC 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.7));
+    white-space: nowrap;
+  }
+  .step-sub {
+    margin-top: 6px;
+    font-family: var(--xl-font-sans, "XLNotoSans", sans-serif);
+    font-size: 16px;
+    font-weight: 400;
+    letter-spacing: 1px;
+    color: rgba(196, 206, 228, 0.76);
+    white-space: nowrap;
+  }
+
+  /* 底部装饰角花 */
+  .corner-orn {
+    position: absolute; bottom: 14px; width: 42px; height: 42px; opacity: 0.42; pointer-events: none;
+  }
+  .corner-orn.left { left: 16px; }
+  .corner-orn.right { right: 16px; transform: scaleX(-1); }
+
+  /* 右上正圆小窗（遵循 AGENTS.md 第 5 条，ChatCut 态自动隐藏） */
+  .pip-circle {
+    position: absolute;
+    right: 118px;
+    top: 332px;
+    width: 214px;
+    height: 214px;
+    border-radius: 50%;
+    z-index: 32;
+    border: 4px solid rgba(255, 255, 255, 0.94);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.58);
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 34%, #cfd6e0 0%, #98a3b3 54%, #647082 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    will-change: transform, opacity;
+  }
+  .pip-avatar-svg { width: 84%; height: 84%; opacity: 0.85; }
+  .pip-tag {
+    position: absolute; bottom: 13px; left: 50%; transform: translateX(-50%);
+    font: 600 14px/1 var(--xl-font-sans); color: rgba(255,255,255,0.92);
+    background: rgba(18,24,36,0.68); padding: 4px 10px; border-radius: 99px; white-space: nowrap;
+  }
+
+  .sub-preview {
+    position: absolute;
+    left: 108px; right: 108px; top: 1442px;
+    z-index: 45; text-align: center;
+    font: 400 54px/1.25 var(--xl-font-sub, "XLGuanHei", sans-serif);
+    color: #FFFFFF;
+    text-shadow: 0 3px 12px rgba(0,0,0,0.88), 0 1px 3px rgba(0,0,0,0.98);
+    pointer-events: none; letter-spacing: 1px;
+  }
+  .stage.is-chatcut .pip-circle,
+  .stage.is-chatcut .sub-preview { display: none !important; }
+  .svg-defs { position: absolute; width: 0; height: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true">
+  <defs>
+    <filter id="vBlurZoom" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur id="vBlurZoomNode" in="SourceGraphic" stdDeviation="0,0" /></filter>
+  </defs>
+</svg>
+
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="safe-guide"></div>
+    <div class="studio-backdrop"></div>
+
+    <div class="camera-stage">
+      <div class="board-rig" id="boardRig">
+        <section class="chain-board">
+          <div class="board-ornament-top">
+            <svg width="210" height="22" viewBox="0 0 210 22">
+              <path d="M8,16 L82,16 M128,16 L202,16" stroke="#9AA8C8" stroke-width="1.4" opacity="0.65"/>
+              <path d="M90,16 Q105,2 120,16 M105,3 L105,16 M97,11 L113,11" fill="none" stroke="#DFD2A9" stroke-width="1.6"/>
+              <circle cx="82" cy="16" r="2.2" fill="#DFD2A9"/><circle cx="128" cy="16" r="2.2" fill="#DFD2A9"/>
+            </svg>
+          </div>
+
+          <header class="board-header">
+            <div class="board-title-row">
+              <span class="board-title-dash"></span>
+              <h1 class="board-title" id="elBoardTitle">黄金价格传导链</h1>
+              <span class="board-title-dash"></span>
+            </div>
+            <div class="board-sub" id="elBoardSub">Gold price transmission chain</div>
+          </header>
+
+          <div class="steps-canvas" id="stepsCanvas">
+            <!-- 左右交替 S 形虚线连接箭头 -->
+            <svg class="arrows-svg" viewBox="0 0 776 920">
+              <!-- 1 -> 2 左侧弧线 -->
+              <g id="arrowG0" opacity="0">
+                <path id="arrowP0" class="s-arrow" d="M 74 79 C 8 79, 8 263, 62 263" />
+                <polygon id="arrowH0" class="s-head" points="72,263 56,255 56,271" />
+              </g>
+              <!-- 2 -> 3 右侧弧线 -->
+              <g id="arrowG1" opacity="0">
+                <path id="arrowP1" class="s-arrow" d="M 702 263 C 768 263, 768 447, 714 447" />
+                <polygon id="arrowH1" class="s-head" points="704,447 720,439 720,455" />
+              </g>
+              <!-- 3 -> 4 左侧弧线 -->
+              <g id="arrowG2" opacity="0">
+                <path id="arrowP2" class="s-arrow" d="M 74 447 C 8 447, 8 631, 62 631" />
+                <polygon id="arrowH2" class="s-head" points="72,631 56,623 56,639" />
+              </g>
+              <!-- 4 -> 5 右侧弧线 -->
+              <g id="arrowG3" opacity="0">
+                <path id="arrowP3" class="s-arrow" d="M 702 631 C 768 631, 768 815, 714 815" />
+                <polygon id="arrowH3" class="s-head" points="704,815 720,807 720,823" />
+              </g>
+            </svg>
+
+            <div id="stepsHost"></div>
+          </div>
+
+          <svg class="corner-orn left" viewBox="0 0 42 42">
+            <path d="M4,6 L4,38 L36,38 M4,24 Q14,24 18,38" fill="none" stroke="#9AA8C8" stroke-width="1.8"/>
+          </svg>
+          <svg class="corner-orn right" viewBox="0 0 42 42">
+            <path d="M4,6 L4,38 L36,38 M4,24 Q14,24 18,38" fill="none" stroke="#9AA8C8" stroke-width="1.8"/>
+          </svg>
+        </section>
+      </div>
+    </div>
+
+    <!-- 右上正圆小窗（近景推演期间常驻，全景拉远时退场） -->
+    <div class="pip-circle" id="pipCircle">
+      <svg class="pip-avatar-svg" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="74" r="36" fill="#2c3545" />
+        <path d="M36 196 C38 144, 68 124, 100 124 C132 124, 162 144, 164 196 Z" fill="#2c3545" />
+      </svg>
+      <span class="pip-tag">右上正圆小窗</span>
+    </div>
+
+    <div class="sub-preview" id="subPreview"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById && root.getElementById("stage")) ||
+    (root.querySelector && root.querySelector("#stage")) ||
+    document.getElementById("stage");
+  if (!stage) return;
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/{
+    "duration": 10.6,
+    "boardTitle": "黄金价格传导链",
+    "boardSub": "Gold price transmission chain",
+    "titleGold": "#DFD2A9",
+    "boardBorder": "rgba(128, 150, 212, 0.56)",
+    "steps": [
+      { "num": "1", "kicker": "", "title": "封锁海峡", "sub": "Strait of Hormuz Closure", "motif": "ship" },
+      { "num": "2", "kicker": "", "title": "油价飙升", "sub": "Spiking Oil Prices", "motif": "oil" },
+      { "num": "3", "kicker": "", "title": "通货膨胀", "sub": "Inflation", "motif": "inflation" },
+      { "num": "4", "kicker": "美联储", "title": "加息预期", "sub": "Expectations of Fed Rate Hikes", "motif": "rate" },
+      { "num": "5", "kicker": "", "title": "黄金跌", "sub": "Gold Drops", "motif": "gold" }
+    ],
+    "tStep1": 0.95,
+    "tStep2": 2.35,
+    "tStep3": 3.75,
+    "tStep4": 5.15,
+    "tStep5": 6.45,
+    "tOverview": 7.85,
+    "subtitles": [
+      { "t": 0.0, "text": "总结一下这个链条" },
+      { "t": 1.0, "text": "封锁海峡" },
+      { "t": 2.35, "text": "油价飙升" },
+      { "t": 3.75, "text": "通胀失控" },
+      { "t": 5.15, "text": "美联储加息预期上升" },
+      { "t": 6.45, "text": "黄金跌" },
+      { "t": 8.2, "text": "这个链条不是我拍脑袋想的哈" }
+    ],
+    "sfxCues": [
+      { "t": 0.95, "cat": "弹出点亮", "action": "2.5D 侧景特写点亮第1步「封锁海峡」", "sfxId": "" },
+      { "t": 2.35, "cat": "滑入转场", "action": "左侧虚线 S 箭头连线，镜头下移点亮第2步「油价飙升」", "sfxId": "" },
+      { "t": 3.75, "cat": "滑入转场", "action": "右侧虚线 S 箭头连线，点亮第3步「通货膨胀」", "sfxId": "" },
+      { "t": 5.15, "cat": "弹出点亮", "action": "左侧虚线 S 箭头连线，点亮第4步「美联储加息预期」", "sfxId": "" },
+      { "t": 6.45, "cat": "重击转折", "action": "右侧虚线 S 箭头连线，落地第5步「黄金跌」", "sfxId": "" },
+      { "t": 7.85, "cat": "滑入转场", "action": "摄像机快速拉远回正，全板五步全景定格", "sfxId": "" }
+    ]
+  }/*__PARAMS_END__*/;
+
+  const state = Object.assign({}, DEFAULT_PARAMS, { showSafe: false, playing: true, t: 0 });
+  const els = {
+    boardRig: stage.querySelector("#boardRig"),
+    title: stage.querySelector("#elBoardTitle"),
+    sub: stage.querySelector("#elBoardSub"),
+    stepsHost: stage.querySelector("#stepsHost"),
+    pip: stage.querySelector("#pipCircle"),
+    subPreview: stage.querySelector("#subPreview"),
+    vBlurZoom: document.getElementById("vBlurZoomNode"),
+    arrows: [0, 1, 2, 3].map(i => ({
+      g: stage.querySelector(`#arrowG${i}`),
+      p: stage.querySelector(`#arrowP${i}`),
+      h: stage.querySelector(`#arrowH${i}`)
+    }))
+  };
+
+  function stepArtSvg(motif) {
+    if (motif === "ship") {
+      return `<svg viewBox="0 0 380 174" preserveAspectRatio="xMaxYMid slice">
+        <defs>
+          <linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#314266" stop-opacity="0.45"/><stop offset="100%" stop-color="#0d1322" stop-opacity="0.9"/>
+          </linearGradient>
+        </defs>
+        <rect width="380" height="174" fill="url(#seaG)"/>
+        <!-- 货轮剪影与船桥高光 -->
+        <polygon points="105,126 356,126 344,162 124,162" fill="#4f2226"/>
+        <rect x="242" y="64" width="76" height="62" rx="3" fill="#e8e2d5"/>
+        <rect x="258" y="42" width="44" height="22" rx="2" fill="#d4ccb8"/>
+        <rect x="275" y="24" width="10" height="18" fill="#c9bfa8"/>
+        <g fill="#2b3346" opacity="0.8">
+          <rect x="252" y="76" width="12" height="7"/><rect x="270" y="76" width="12" height="7"/><rect x="288" y="76" width="12" height="7"/>
+          <rect x="252" y="92" width="12" height="7"/><rect x="270" y="92" width="12" height="7"/><rect x="288" y="92" width="12" height="7"/>
+        </g>
+        <path d="M90,156 Q190,148 370,158" fill="none" stroke="rgba(180,210,255,0.28)" stroke-width="3"/>
+      </svg>`;
+    }
+    if (motif === "oil") {
+      return `<svg viewBox="0 0 380 174" preserveAspectRatio="xMaxYMid slice">
+        <defs>
+          <linearGradient id="drumG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#dde4f0"/><stop offset="45%" stop-color="#7a8599"/><stop offset="100%" stop-color="#222836"/>
+          </linearGradient>
+        </defs>
+        <!-- 原油桶倾倒与黑色油浪 -->
+        <path d="M126,174 C178,136 226,118 286,128 C332,135 362,152 380,168 L380,174 Z" fill="#0d1017"/>
+        <g transform="translate(292, 66) rotate(-18)">
+          <rect x="-56" y="-44" width="126" height="88" rx="10" fill="url(#drumG)" stroke="#4c5568" stroke-width="2"/>
+          <ellipse cx="-56" cy="0" rx="18" ry="44" fill="#181d28" stroke="#66728a" stroke-width="2.5"/>
+          <line x1="-14" y1="-44" x2="-14" y2="44" stroke="#2c3342" stroke-width="4"/>
+          <line x1="28" y1="-44" x2="28" y2="44" stroke="#2c3342" stroke-width="4"/>
+        </g>
+        <path d="M236,88 C220,118 232,146 218,166" fill="none" stroke="#11151f" stroke-width="18" stroke-linecap="round"/>
+      </svg>`;
+    }
+    if (motif === "inflation") {
+      return `<svg viewBox="0 0 380 174" preserveAspectRatio="xMaxYMid slice">
+        <text x="206" y="88" font-family="sans-serif" font-weight="900" font-size="78" fill="#c93636" opacity="0.52">%</text>
+        <!-- 渐高硬币堆 -->
+        <g fill="#9e7f42" stroke="#d8bb76" stroke-width="1.2">
+          <rect x="210" y="136" width="38" height="38" rx="4"/>
+          <rect x="260" y="108" width="38" height="66" rx="4"/>
+          <rect x="310" y="76" width="38" height="98" rx="4"/>
+        </g>
+        <path d="M126,154 L194,136 L248,108 L296,62 L336,16" fill="none" stroke="#d93b3b" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+        <polygon points="348,6 318,14 338,34" fill="#d93b3b"/>
+      </svg>`;
+    }
+    if (motif === "rate") {
+      return `<svg viewBox="0 0 380 174" preserveAspectRatio="xMaxYMid slice">
+        <defs>
+          <linearGradient id="upGreen" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#38c96b"/><stop offset="100%" stop-color="#145c2e" stop-opacity="0.35"/>
+          </linearGradient>
+        </defs>
+        <circle cx="242" cy="86" r="66" fill="none" stroke="rgba(196,210,242,0.18)" stroke-width="6" stroke-dasharray="6 4"/>
+        <circle cx="242" cy="86" r="46" fill="none" stroke="rgba(196,210,242,0.14)" stroke-width="2"/>
+        <!-- 双粗绿上升箭头 -->
+        <polygon points="246,42 284,84 266,84 266,174 226,174 226,84 208,84" fill="url(#upGreen)"/>
+        <polygon points="316,16 364,68 342,68 342,174 290,174 290,68 268,68" fill="url(#upGreen)"/>
+      </svg>`;
+    }
+    // gold nuggets
+    return `<svg viewBox="0 0 380 174" preserveAspectRatio="xMaxYMid slice">
+      <defs>
+        <linearGradient id="nugG" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#f7df8d"/><stop offset="50%" stop-color="#c99c35"/><stop offset="100%" stop-color="#614510"/>
+        </linearGradient>
+      </defs>
+      <polygon points="164,132 204,88 242,104 226,158 174,162" fill="url(#nugG)"/>
+      <polygon points="232,126 276,66 322,82 314,154 244,164" fill="url(#nugG)"/>
+      <polygon points="304,138 342,96 372,118 362,168 312,168" fill="#a87e22"/>
+      <polygon points="196,94 218,74 238,88 222,106" fill="#fae7a8" opacity="0.65"/>
+    </svg>`;
+  }
+
+  let stepEls = [];
+  const ROW_STEP = 184; // 158px card + 26px gap
+
+  function applyConfig() {
+    stage.style.setProperty("--title-gold", state.titleGold || "#DFD2A9");
+    stage.style.setProperty("--board-border", state.boardBorder || "rgba(128, 150, 212, 0.56)");
+    stage.classList.toggle("show-safe", !!state.showSafe);
+    els.title.textContent = state.boardTitle || "";
+    els.sub.textContent = state.boardSub || "";
+
+    const steps = Array.isArray(state.steps) ? state.steps.slice(0, 5) : [];
+    els.stepsHost.innerHTML = steps.map((s, i) => `
+      <div class="step-card" data-idx="${i}" style="top:${i * ROW_STEP}px;">
+        <div class="step-art">${stepArtSvg(s.motif)}</div>
+        <div class="step-scrim"></div>
+        <div class="step-num">${s.num || (i + 1)}</div>
+        <div class="step-body">
+          ${s.kicker ? `<div class="step-kicker">${s.kicker}</div>` : ""}
+          <div class="step-title">${s.title || ""}</div>
+          <div class="step-sub">${s.sub || ""}</div>
+        </div>
+      </div>`).join("");
+    stepEls = Array.from(els.stepsHost.querySelectorAll(".step-card"));
+  }
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutQuart(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 4); }
+  function easeInOutCubic(x) { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  // 摄像机关键姿态：[tx, ty, scale, rotX, rotY, rotZ]
+  function getCameraPose(t) {
+    const t1 = state.tStep1 || 0.95;
+    const t2 = state.tStep2 || 2.35;
+    const t3 = state.tStep3 || 3.75;
+    const t4 = state.tStep4 || 5.15;
+    const t5 = state.tStep5 || 6.45;
+    const tOv = state.tOverview || 7.85;
+
+    // 0 -> t1: 切入 2.5D 侧角特写，聚焦标题与第1步
+    if (t < t1) {
+      const p = easeOutQuart(t / Math.max(0.2, t1));
+      return {
+        tx: lerp(60, 12, p),
+        ty: lerp(260, 168, p),
+        sc: lerp(1.12, 1.24, p),
+        rx: lerp(10, 6, p),
+        ry: lerp(22, 15, p),
+        rz: lerp(-6, -3.6, p),
+        blur: 0
+      };
+    }
+    // t1 -> tOv: 随 5 步依次平稳下摇（近景倾斜透视）
+    if (t < tOv) {
+      const p12 = easeInOutCubic((t - t2) / 0.65);
+      const p23 = easeInOutCubic((t - t3) / 0.65);
+      const p34 = easeInOutCubic((t - t4) / 0.65);
+      const p45 = easeInOutCubic((t - t5) / 0.65);
+      const ty = 168 - p12 * 105 - p23 * 125 - p34 * 125 - p45 * 95;
+      const ry = 15 - (p12 + p23 + p34 + p45) * 1.4;
+      const rz = -3.6 + (p12 + p23 + p34 + p45) * 0.45;
+      return { tx: 12, ty, sc: 1.24, rx: 6, ry, rz, blur: 0 };
+    }
+    // tOv -> end: 快速拉远回正全景（带轻微动态模糊）+ 极缓呼吸推进
+    const uOv = clamp01((t - tOv) / 0.56);
+    const pOv = easeOutQuart(uOv);
+    const drift = clamp01((t - (tOv + 0.56)) / Math.max(0.5, (state.duration || 10.6) - tOv - 0.56));
+    const blur = (uOv > 0.02 && uOv < 0.85) ? Math.sin(uOv * Math.PI) * 7.5 : 0;
+    return {
+      tx: lerp(12, 0, pOv),
+      ty: lerp(-282, 0, pOv),
+      sc: lerp(1.24, 1.0, pOv) + drift * 0.02,
+      rx: lerp(6, 0, pOv),
+      ry: lerp(9.4, 0, pOv),
+      rz: lerp(-1.8, 0, pOv),
+      blur
+    };
+  }
+
+  function renderAt(tSec) {
+    const dur = Number(state.duration) || 10.6;
+    const t = Math.max(0, Math.min(dur, tSec));
+    state.t = t;
+
+    const pose = getCameraPose(t);
+    els.boardRig.style.transform =
+      `translate3d(${pose.tx.toFixed(1)}px, ${pose.ty.toFixed(1)}px, 0) scale(${pose.sc.toFixed(4)}) rotateX(${pose.rx.toFixed(2)}deg) rotateY(${pose.ry.toFixed(2)}deg) rotateZ(${pose.rz.toFixed(2)}deg)`;
+
+    if (els.vBlurZoom) {
+      if (pose.blur > 0.35) {
+        els.vBlurZoom.setAttribute("stdDeviation", `${pose.blur.toFixed(2)},${(pose.blur * 0.7).toFixed(2)}`);
+        els.boardRig.style.filter = "url(#vBlurZoom)";
+      } else {
+        els.vBlurZoom.setAttribute("stdDeviation", "0,0");
+        els.boardRig.style.filter = "none";
+      }
+    }
+
+    const times = [state.tStep1, state.tStep2, state.tStep3, state.tStep4, state.tStep5];
+    const tOv = state.tOverview || 7.85;
+    const inOv = t >= tOv;
+
+    let activeIdx = -1;
+    for (let i = 0; i < times.length; i++) {
+      if (t >= times[i]) activeIdx = i;
+    }
+
+    // 每步卡片亮暗与弹性放大
+    stepEls.forEach((el, i) => {
+      const lit = t >= times[i];
+      const u = clamp01((t - times[i]) / 0.36);
+      const p = easeOutQuart(u);
+      const isCur = !inOv && i === activeIdx;
+      el.classList.toggle("is-active", isCur || inOv);
+
+      if (inOv) {
+        el.style.opacity = "1";
+        el.style.filter = "brightness(1.04)";
+        el.style.transform = "scale(1)";
+      } else if (isCur) {
+        el.style.opacity = "1";
+        el.style.filter = `brightness(${(0.85 + 0.25 * p).toFixed(2)})`;
+        el.style.transform = `scale(${(0.97 + 0.045 * p).toFixed(4)})`;
+      } else if (lit) {
+        el.style.opacity = "0.78";
+        el.style.filter = "brightness(0.84)";
+        el.style.transform = "scale(0.99)";
+      } else {
+        el.style.opacity = "0.34";
+        el.style.filter = "brightness(0.62)";
+        el.style.transform = "scale(0.975)";
+      }
+    });
+
+    // 左右交替 S 形虚线箭头逐段绘制
+    for (let i = 0; i < 4; i++) {
+      const tStart = times[i + 1] - 0.16;
+      const u = clamp01((t - tStart) / 0.34);
+      const p = easeOutQuart(u);
+      const arr = els.arrows[i];
+      arr.g.setAttribute("opacity", u > 0 ? (inOv ? "0.95" : "0.88") : "0");
+      arr.p.style.strokeDashoffset = ((1 - p) * 260).toFixed(1);
+      arr.h.setAttribute("opacity", p > 0.72 ? clamp01((p - 0.72) / 0.28).toFixed(2) : "0");
+    }
+
+    // 右上圆窗在近景逐级推演期常驻，全景拉远时优雅退场
+    if (!isChatCut) {
+      const pipFade = 1 - clamp01((t - (tOv - 0.05)) / 0.28);
+      els.pip.style.opacity = pipFade.toFixed(3);
+      els.pip.style.transform = `scale(${(0.84 + 0.16 * pipFade).toFixed(3)})`;
+
+      if (Array.isArray(state.subtitles)) {
+        let txt = "";
+        for (const s of state.subtitles) {
+          if (t >= s.t) txt = s.text;
+        }
+        els.subPreview.textContent = txt;
+      }
+    }
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) { window.addEventListener("resize", fit); fit(); }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+  applyConfig();
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); }
+  else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if (state.playing) {
+      const dur = Number(state.duration) || 10.6;
+      let next = state.t + dt;
+      if (next > dur) next = 0;
+      renderAt(next);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") { Object.assign(state, msg.params || {}); applyConfig(); renderAt(state.t); }
+    else if (msg.type === "seek") { state.playing = false; renderAt(Number(msg.t) || 0); }
+    else if (msg.type === "setPlaying") { state.playing = !!msg.playing; lastTs = performance.now(); }
+    else if (msg.type === "replay") { state.playing = true; state.t = 0; lastTs = performance.now(); renderAt(0); }
+  });
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-R13", duration: state.duration };
+})();
+</script>
+</body>
+</html>

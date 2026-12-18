@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-R09 实拍压暗融底 + 单数字滚数强冲击（待确认骨架）</title>
+<link rel="stylesheet" href="../../字体/字体表.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #06080c; overflow: hidden; }
+  .viewport-shell { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage {
+    width: 1080px; height: 1920px; flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate; transform-origin: center center;
+    background: #0c0e12;
+    color: #f8fafc;
+    font-family: var(--xl-font-sans, "PingFang SC", sans-serif);
+    --num-color: #F4EE9E;
+  }
+  .stage.is-chatcut { background: transparent; }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.72);
+    pointer-events: none; z-index: 95; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* 独立预览实拍模拟底景（支持传 bgImgUrl；ChatCut 态隐藏，仅保留压暗遮罩直叠 V1 实拍） */
+  .broll-bg {
+    position: absolute; inset: 0; z-index: 1;
+    background:
+      radial-gradient(ellipse 90% 60% at 50% 45%, #4a515c 0%, #262b33 55%, #111318 100%);
+    will-change: transform, filter;
+  }
+  .broll-bg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .broll-crowd-svg { width: 100%; height: 100%; opacity: 0.45; display: block; }
+
+  /* 压暗降饱和遮罩（口播报数瞬间 0.24s 迅速压暗，突出奶油黄大数字） */
+  .dim-scrim {
+    position: absolute; inset: 0; z-index: 3;
+    background: radial-gradient(ellipse 80% 62% at 50% 48%, rgba(10,12,16,0.58) 0%, rgba(8,10,14,0.82) 72%, rgba(5,6,9,0.92) 100%);
+    opacity: 0;
+    will-change: opacity;
+  }
+  .stage.is-chatcut .broll-bg,
+  .stage.is-chatcut .pip-circle,
+  .stage.is-chatcut .sub-preview { display: none !important; }
+
+  /* 中轴四层对称金字塔（严格落在 x:108..972, y:231..1536 安全区） */
+  .hero-stack {
+    position: absolute;
+    left: 108px;
+    right: 108px;
+    top: 560px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    will-change: transform, opacity;
+  }
+
+  /* 1. 顶部欧式对称微雕细线装饰 */
+  .ornament-top {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 18px;
+    opacity: 0.85;
+  }
+  .orn-line {
+    width: 112px; height: 1.5px;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.68) 100%);
+  }
+  .orn-line.r { background: linear-gradient(90deg, rgba(255,255,255,0.68) 0%, transparent 100%); }
+
+  /* 2. 双语数据标题 */
+  .metric-zh {
+    font-family: var(--xl-font-sub, "XLGuanHei", sans-serif);
+    font-size: 58px;
+    line-height: 1.18;
+    color: #FFFFFF;
+    letter-spacing: 3px;
+    text-align: center;
+    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
+  }
+  .metric-en {
+    margin-top: 10px;
+    font: 600 22px/1.2 "Helvetica Neue", "Avenir Next", var(--xl-font-sans);
+    color: rgba(235, 240, 248, 0.78);
+    letter-spacing: 2px;
+    text-align: center;
+  }
+
+  /* 3. 绝对主角：超大高瘦窄体奶油柠檬黄数字 */
+  .metric-num-row {
+    margin: 26px 0 32px;
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 8px;
+    will-change: transform, opacity;
+  }
+  .big-num {
+    font-family: var(--xl-font-num, "XLOswald", sans-serif);
+    font-weight: 700;
+    font-size: 318px;
+    line-height: 0.94;
+    color: var(--num-color);
+    letter-spacing: -2px;
+    font-variant-numeric: tabular-nums;
+    text-shadow:
+      0 18px 46px rgba(0, 0, 0, 0.65),
+      0 0 36px rgba(244, 238, 158, 0.18);
+  }
+  .big-unit {
+    font-family: var(--xl-font-num, "XLOswald", sans-serif);
+    font-weight: 600;
+    font-size: 98px;
+    line-height: 1;
+    color: var(--num-color);
+    opacity: 0.95;
+    text-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  }
+
+  /* 4. 底部权威来源横线 */
+  .source-row {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    width: 100%;
+    max-width: 680px;
+  }
+  .src-line {
+    flex: 1; height: 1.5px;
+    background: rgba(255, 255, 255, 0.42);
+  }
+  .src-txt {
+    font: 500 26px/1.2 var(--xl-font-sub, var(--xl-font-sans));
+    color: rgba(241, 245, 249, 0.88);
+    letter-spacing: 2px;
+    white-space: nowrap;
+  }
+
+  /* 右上角正圆小窗（独立预览用；ChatCut 态自动隐藏） */
+  .pip-circle {
+    position: absolute; right: 112px; top: 264px; width: 240px; height: 240px;
+    border-radius: 50%; z-index: 30;
+    border: 4px solid rgba(255,255,255,0.94);
+    box-shadow: 0 18px 42px rgba(0,0,0,0.55);
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 34%, #d6dbe3 0%, #aeb7c4 52%, #7d8899 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  }
+  .pip-avatar-svg { width: 84%; height: 84%; opacity: 0.85; }
+  .pip-tag {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    font: 600 16px/1 var(--xl-font-sans); color: rgba(255,255,255,0.92);
+    background: rgba(20,26,38,0.62); padding: 5px 12px; border-radius: 99px; white-space: nowrap;
+  }
+
+  .sub-preview {
+    position: absolute; left: 108px; right: 108px; top: 1378px; z-index: 40;
+    text-align: center;
+    font: 400 54px/1.25 var(--xl-font-sub, "XLGuanHei", sans-serif);
+    color: #FFFFFF;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.72), 0 1px 3px rgba(0,0,0,0.95);
+    pointer-events: none; letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="safe-guide"></div>
+
+    <!-- 实拍压暗底景 -->
+    <div class="broll-bg" id="brollBg">
+      <svg class="broll-crowd-svg" viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="1080" height="1920" fill="#2c313a"/>
+        <circle cx="240" cy="760" r="95" fill="#464d59"/><path d="M100 1320 C115 980, 365 980, 380 1320 Z" fill="#1b1f26"/>
+        <circle cx="560" cy="790" r="88" fill="#525a68"/><path d="M430 1320 C445 1000, 675 1000, 690 1320 Z" fill="#21252e"/>
+        <circle cx="850" cy="770" r="92" fill="#444b57"/><path d="M710 1320 C725 990, 975 990, 990 1320 Z" fill="#191d24"/>
+        <polygon points="150,690 240,654 330,690 240,726" fill="#14171d"/>
+        <polygon points="480,722 560,688 640,722 560,756" fill="#14171d"/>
+        <polygon points="762,700 850,664 938,700 850,736" fill="#14171d"/>
+      </svg>
+    </div>
+    <div class="dim-scrim" id="dimScrim"></div>
+
+    <!-- 中轴四层对称数据冲击块 -->
+    <div class="hero-stack" id="heroStack">
+      <div class="ornament-top">
+        <span class="orn-line"></span>
+        <svg width="42" height="22" viewBox="0 0 42 22" aria-hidden="true">
+          <path d="M21 2 L25 11 L21 18 L17 11 Z M4 14 Q12 6 17 12 M38 14 Q30 6 25 12" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span class="orn-line r"></span>
+      </div>
+
+      <div class="metric-zh" id="elZh">22-25岁就业下降</div>
+      <div class="metric-en" id="elEn">Relative Employment Decline</div>
+
+      <div class="metric-num-row" id="numRow">
+        <span class="big-num" id="elNum">13</span>
+        <span class="big-unit" id="elUnit">%</span>
+      </div>
+
+      <div class="source-row">
+        <span class="src-line"></span>
+        <span class="src-txt" id="elSrc">来源 斯坦福大学研究</span>
+        <span class="src-line"></span>
+      </div>
+    </div>
+
+    <div class="pip-circle">
+      <svg class="pip-avatar-svg" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="74" r="36" fill="#2c3545" />
+        <path d="M36 196 C38 144, 68 124, 100 124 C132 124, 162 144, 164 196 Z" fill="#2c3545" />
+      </svg>
+      <span class="pip-tag">右上正圆小窗</span>
+    </div>
+
+    <div class="sub-preview" id="subPreview"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById && root.getElementById("stage")) ||
+    (root.querySelector && root.querySelector("#stage")) ||
+    document.getElementById("stage");
+  if (!stage) return;
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/{
+    "duration": 3.4,
+    "titleZh": "22-25岁就业下降",
+    "titleEn": "Relative Employment Decline",
+    "startNum": 20,
+    "endNum": 13,
+    "decimals": 0,
+    "unit": "%",
+    "source": "来源 斯坦福大学研究",
+    "numColor": "#F4EE9E",
+    "bgImgUrl": "",
+    "tHitStart": 0.45,
+    "tCountDur": 0.42,
+    "sub1": "在最容易被 AI 替代的岗位里",
+    "sub2": "就业确实下降了 13%",
+    "sfxCues": [
+      { "t": 0.45, "cat": "重击转折", "action": "实拍背景骤暗 + 奶油黄大数字登场", "sfxId": "" },
+      { "t": 0.48, "cat": "数据机械", "action": "数字 20→13 疾速倒数落定", "sfxId": "" }
+    ]
+  }/*__PARAMS_END__*/;
+
+  const state = Object.assign({}, DEFAULT_PARAMS, { showSafe: false, playing: true, t: 0 });
+  const els = {
+    brollBg: stage.querySelector("#brollBg"),
+    dimScrim: stage.querySelector("#dimScrim"),
+    heroStack: stage.querySelector("#heroStack"),
+    numRow: stage.querySelector("#numRow"),
+    elZh: stage.querySelector("#elZh"),
+    elEn: stage.querySelector("#elEn"),
+    elNum: stage.querySelector("#elNum"),
+    elUnit: stage.querySelector("#elUnit"),
+    elSrc: stage.querySelector("#elSrc"),
+    sub: stage.querySelector("#subPreview")
+  };
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutCubic(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 3); }
+  function easeOutQuart(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 4); }
+
+  function applyConfig() {
+    stage.style.setProperty("--num-color", state.numColor || "#F4EE9E");
+    stage.classList.toggle("show-safe", !!state.showSafe);
+    els.elZh.textContent = state.titleZh || "";
+    els.elEn.textContent = state.titleEn || "";
+    els.elUnit.textContent = state.unit || "";
+    els.elSrc.textContent = state.source || "";
+    if (state.bgImgUrl) {
+      els.brollBg.innerHTML = `<img src="${state.bgImgUrl}" alt="" />`;
+    }
+  }
+
+  function renderAt(tSec) {
+    const dur = Number(state.duration) || 3.4;
+    const t = Math.max(0, Math.min(dur, tSec));
+    state.t = t;
+
+    const tHit = Number(state.tHitStart) || 0.45;
+    const cDur = Number(state.tCountDur) || 0.42;
+
+    // 1. 实拍背景先亮，报数瞬间 0.24s 骤然压暗降饱和 + 全程极缓推镜
+    const pDim = easeOutCubic((t - tHit) / 0.24);
+    els.dimScrim.style.opacity = pDim.toFixed(3);
+    if (!isChatCut) {
+      const bgScale = 1.0 + (t / dur) * 0.04;
+      els.brollBg.style.transform = `scale(${bgScale.toFixed(4)})`;
+      els.brollBg.style.filter = `saturate(${(1 - 0.65 * pDim).toFixed(2)}) blur(${(pDim * 2.5).toFixed(1)}px)`;
+    }
+
+    // 2. 四层对称文字块随压暗快速浮现 + 停留期极微缓呼吸推近
+    const pIn = easeOutQuart((t - tHit) / 0.34);
+    const breathe = clamp01((t - (tHit + 0.4)) / Math.max(0.5, dur - tHit - 0.4)) * 0.03;
+    els.heroStack.style.opacity = clamp01(pIn * 1.45).toFixed(3);
+    els.heroStack.style.transform = `translate3d(0, ${((1 - pIn) * 34).toFixed(1)}px, 0) scale(${(0.92 + 0.08 * pIn + breathe).toFixed(4)})`;
+
+    // 3. 奶油黄大数字从 startNum 快速滚动/倒数至 endNum（0.42s，与“下降”语义同步）
+    const pCnt = easeOutCubic((t - tHit) / cDur);
+    const sN = Number(state.startNum);
+    const eN = Number(state.endNum);
+    const dec = Number(state.decimals) || 0;
+    const curVal = sN + (eN - sN) * pCnt;
+    els.elNum.textContent = dec > 0 ? curVal.toFixed(dec) : String(Math.round(curVal));
+    els.numRow.style.transform = `scale(${(1.12 - 0.12 * pCnt).toFixed(4)})`;
+
+    if (!isChatCut) {
+      els.sub.textContent = t < tHit ? (state.sub1 || "") : (state.sub2 || "");
+    }
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) { window.addEventListener("resize", fit); fit(); }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+  applyConfig();
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); }
+  else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if (state.playing) {
+      const dur = Number(state.duration) || 3.4;
+      let next = state.t + dt;
+      if (next > dur) next = 0;
+      renderAt(next);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") { Object.assign(state, msg.params || {}); applyConfig(); renderAt(state.t); }
+    else if (msg.type === "seek") { state.playing = false; renderAt(Number(msg.t) || 0); }
+    else if (msg.type === "setPlaying") { state.playing = !!msg.playing; lastTs = performance.now(); }
+    else if (msg.type === "replay") { state.playing = true; state.t = 0; lastTs = performance.now(); renderAt(0); }
+  });
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-R09", duration: state.duration };
+})();
+</script>
+</body>
+</html>

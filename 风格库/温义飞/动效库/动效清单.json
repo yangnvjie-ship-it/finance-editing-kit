@@ -1,0 +1,69 @@
+{
+  "style": "温义飞",
+  "version": "1.0-opening",
+  "updatedAt": "2026-12-15",
+  "mode": "温义飞开头原片切片 (12) + 可参数化开头动效模块 (5，含 W-M5 电影级 7 层 2.5D 复刻)",
+  "fontRegistry": "../../小lin说/字体/字体表.css",
+  "approvedModulesDir": "模块",
+  "approvedModulesCount": 5,
+  "approvedModules": [
+    {
+      "id": "W-M5",
+      "tag": "W-C · 1:1 电影级复刻 W08",
+      "name": "时代长卷 + 立柱擦除 + 前景遮字（7层2.5D）",
+      "file": "模块/W-M5_时代长卷与立柱擦除转场.html",
+      "referenceClip": "W08",
+      "duration": 12.8,
+      "fonts": ["XLNotoSerif", "XLGuanHei"],
+      "assets": [
+        "模块/assets/w08/scroll_a_past.jpg",
+        "模块/assets/w08/scroll_b_present.jpg",
+        "模块/assets/w08/fg_commuter.png",
+        "模块/assets/w08/fg_pillar.png"
+      ],
+      "status": "已入库"
+    },
+    {
+      "id": "W-M1",
+      "tag": "W-A · 复刻 W01",
+      "name": "暖米白一镜横移双连问",
+      "file": "模块/W-M1_暖米白一镜横移双连问.html",
+      "referenceClip": "W01",
+      "duration": 4.8,
+      "fonts": ["XLNotoSerif", "XLGuanHei", "XLOswald"],
+      "status": "已入库"
+    },
+    {
+      "id": "W-M2",
+      "tag": "W-B · 复刻 W04/W05",
+      "name": "深蓝网格大数滚数与 200:1 漏斗淘汰",
+      "file": "模块/W-M2_深蓝网格大数滚数与漏斗淘汰.html",
+      "referenceClip": "W04 / W05",
+      "duration": 7.2,
+      "fonts": ["XLNotoSerif", "XLGuanHei", "XLOswald"],
+      "status": "已入库"
+    },
+    {
+      "id": "W-M3",
+      "tag": "W-B · 复刻 W05",
+      "name": "暗底红线划掉反差金句（支持叠实拍）",
+      "file": "模块/W-M3_暗底红线划掉反差金句.html",
+      "referenceClip": "W05",
+      "duration": 3.8,
+      "fonts": ["XLNotoSerif", "XLGuanHei"],
+      "status": "已入库"
+    },
+    {
+      "id": "W-M4",
+      "tag": "W-D · 复刻 W11/W12",
+      "name": "暗红警示热搜快闪与风险四宫格",
+      "file": "模块/W-M4_暗红警示热搜快闪与风险四宫格.html",
+      "referenceClip": "W11 / W12",
+      "duration": 6.8,
+      "fonts": ["XLNotoSerif", "XLGuanHei", "XLOswald"],
+      "status": "已入库"
+    }
+  ],
+  "approvedClipsDir": "原片动效切片",
+  "approvedClipsCount": 12
+}

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-R05 口播纯花字：香槟金属大宋体 + 建筑参考线（待确认骨架）</title>
+<link rel="stylesheet" href="../../字体/字体表.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #0d1016; overflow: hidden;
+  }
+  .viewport-shell {
+    position: relative; width: 100vw; height: 100vh; overflow: hidden;
+  }
+  .stage {
+    width: 1080px; height: 1920px;
+    flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate;
+    transform-origin: center center;
+    background: #141820;
+    font-family: var(--xl-font-sans, "PingFang SC", sans-serif);
+  }
+  .stage.is-chatcut {
+    background: transparent;
+  }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.72);
+    pointer-events: none; z-index: 95; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* 独立预览浅灰柔焦书房棚拍底景（检验浅色画面可读性；ChatCut 态自动隐藏透明） */
+  .preview-studio-bg {
+    position: absolute; inset: 0; z-index: 1;
+    background:
+      radial-gradient(ellipse 68% 42% at 50% 62%, rgba(236, 238, 242, 0.92) 0%, rgba(196, 200, 208, 0.85) 48%, rgba(126, 132, 142, 0.95) 100%);
+  }
+  .studio-shelf {
+    position: absolute; inset: 0; opacity: 0.42;
+    background:
+      linear-gradient(90deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.4) 32%, rgba(28,32,40,0.42) 32.5%, rgba(28,32,40,0.42) 67.5%, rgba(255,255,255,0.4) 68%, rgba(255,255,255,0.4) 100%);
+    filter: blur(18px);
+  }
+  .preview-alpha-pill {
+    position: absolute; left: 50%; top: 262px; transform: translateX(-50%); z-index: 5;
+    padding: 8px 20px; border-radius: 99px;
+    background: rgba(20, 24, 34, 0.44); border: 1px solid rgba(255,255,255,0.28);
+    color: rgba(255,255,255,0.88); font: 500 20px/1 var(--xl-font-sans);
+    letter-spacing: 0.5px; white-space: nowrap;
+  }
+  .stage.is-chatcut .preview-studio-bg,
+  .stage.is-chatcut .preview-alpha-pill,
+  .stage.is-chatcut .sub-preview {
+    display: none !important;
+  }
+
+  /* 胸前居中无框纯花字总容器（完全落在安全区 x:108..972, y:231..1536） */
+  .hero-word-box {
+    position: absolute;
+    left: 50%;
+    top: 940px;
+    width: 780px;
+    height: 360px;
+    margin-left: -390px;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    will-change: transform, opacity;
+  }
+
+  /* 四条极细半透白建筑十字参考线（无厚重实底框！） */
+  .arch-line {
+    position: absolute;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.82) 18%, rgba(255,255,255,0.82) 82%, transparent 100%);
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  .arch-h-top { left: 26px; right: 26px; top: 32px; height: 2px; transform-origin: center center; }
+  .arch-h-bot { left: 26px; right: 26px; bottom: 32px; height: 2px; transform-origin: center center; }
+  .arch-v-left {
+    top: 8px; bottom: 8px; left: 66px; width: 2px;
+    background: linear-gradient(180deg, transparent 0%, rgba(255,255,255,0.82) 18%, rgba(255,255,255,0.82) 82%, transparent 100%);
+    transform-origin: center center;
+  }
+  .arch-v-right {
+    top: 8px; bottom: 8px; right: 66px; width: 2px;
+    background: linear-gradient(180deg, transparent 0%, rgba(255,255,255,0.82) 18%, rgba(255,255,255,0.82) 82%, transparent 100%);
+    transform-origin: center center;
+  }
+
+  /* 交叉点精致微小星芒光点 */
+  .spark {
+    position: absolute;
+    width: 14px; height: 14px;
+    margin-left: -7px; margin-top: -7px;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  .spark::before, .spark::after {
+    content: "";
+    position: absolute; left: 50%; top: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 0 10px rgba(255,255,255,0.95);
+  }
+  .spark::before { width: 14px; height: 2px; margin-left: -7px; margin-top: -1px; }
+  .spark::after { width: 2px; height: 14px; margin-left: -1px; margin-top: -7px; }
+  .sp-tl { left: 67px; top: 33px; }
+  .sp-tr { right: 60px; top: 33px; }
+  .sp-bl { left: 67px; bottom: 26px; }
+  .sp-br { right: 60px; bottom: 26px; }
+
+  /* 高反差大宋体香槟金属字 + 细点阵金属微肌理 + 斜向扫光 */
+  .lux-word-wrap {
+    position: relative;
+    display: inline-block;
+    filter:
+      drop-shadow(0 14px 26px rgba(18, 16, 14, 0.36))
+      drop-shadow(0 3px 6px rgba(18, 16, 14, 0.32));
+  }
+  .lux-word-svg {
+    display: block;
+    overflow: visible;
+  }
+
+  .sub-preview {
+    position: absolute;
+    left: 108px; right: 108px; top: 1326px;
+    z-index: 40;
+    text-align: center;
+    font: 400 54px/1.25 var(--xl-font-sub, "XLGuanHei", sans-serif);
+    color: #FFFFFF;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.62), 0 1px 3px rgba(0,0,0,0.88);
+    pointer-events: none;
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="safe-guide"></div>
+
+    <!-- 浅灰柔焦棚拍预览底景（ChatCut 自动隐藏变透明） -->
+    <div class="preview-studio-bg">
+      <div class="studio-shelf"></div>
+    </div>
+    <div class="preview-alpha-pill">口播轻叠加预览 · ChatCut 导入自动透明底</div>
+
+    <!-- 无框香槟金属大宋体 + 建筑十字参考线 -->
+    <div class="hero-word-box" id="heroWordBox">
+      <div class="arch-line arch-h-top" id="lineTop"></div>
+      <div class="arch-line arch-h-bot" id="lineBot"></div>
+      <div class="arch-line arch-v-left" id="lineLeft"></div>
+      <div class="arch-line arch-v-right" id="lineRight"></div>
+      <div class="spark sp-tl" id="sp1"></div>
+      <div class="spark sp-tr" id="sp2"></div>
+      <div class="spark sp-bl" id="sp3"></div>
+      <div class="spark sp-br" id="sp4"></div>
+
+      <div class="lux-word-wrap" id="luxWordWrap">
+        <svg class="lux-word-svg" width="680" height="280" viewBox="0 0 680 280">
+          <defs>
+            <!-- 香槟铂金金属渐变 -->
+            <linearGradient id="champagneGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#FFFFFF"/>
+              <stop offset="34%" stop-color="#F6F3EC"/>
+              <stop offset="68%" stop-color="#DDD6C7"/>
+              <stop offset="100%" stop-color="#BEB5A4"/>
+            </linearGradient>
+            <!-- 细密微点阵织纹图案 -->
+            <pattern id="microMesh" width="8" height="8" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1.0" fill="rgba(85,78,68,0.22)"/>
+              <circle cx="6" cy="6" r="1.0" fill="rgba(255,255,255,0.28)"/>
+            </pattern>
+            <!-- 动态斜向高光扫过 -->
+            <linearGradient id="sheenGrad" x1="0%" y1="0%" x2="100%" y2="25%">
+              <stop offset="0%" stop-color="rgba(255,255,255,0)"/>
+              <stop id="sheenMid" offset="48%" stop-color="rgba(255,255,255,0.85)"/>
+              <stop offset="56%" stop-color="rgba(255,255,255,0)"/>
+            </linearGradient>
+            <clipPath id="wordClip">
+              <text id="clipTxt" x="340" y="216" text-anchor="middle"
+                font-family="XLNotoSerif, 'Songti SC', serif" font-weight="700" font-size="228" letter-spacing="18">免税</text>
+            </clipPath>
+          </defs>
+          <!-- 极细立体亮白/暖金描边底 -->
+          <text id="strokeTxt" x="340" y="216" text-anchor="middle"
+            font-family="XLNotoSerif, 'Songti SC', serif" font-weight="700" font-size="228" letter-spacing="18"
+            fill="url(#champagneGrad)" stroke="rgba(255,255,255,0.86)" stroke-width="2.5">免税</text>
+          <!-- 叠加极细点阵金属肌理 -->
+          <rect x="0" y="0" width="680" height="280" fill="url(#microMesh)" clip-path="url(#wordClip)" opacity="0.65"/>
+          <!-- 斜向金属扫光层 -->
+          <rect id="sheenRect" x="-300" y="0" width="260" height="280" fill="url(#sheenGrad)" clip-path="url(#wordClip)" opacity="0.72"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="sub-preview" id="subPreview"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById && root.getElementById("stage")) ||
+    (root.querySelector && root.querySelector("#stage")) ||
+    document.getElementById("stage");
+  if (!stage) return;
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/{
+    "duration": 3.0,
+    "keyword": "免税",
+    "fontSize": 228,
+    "sub1": "你有没有想过免税",
+    "sub2": "它到底免的是什么税",
+    "sfxCues": [
+      { "t": 0.10, "cat": "弹出点亮", "action": "香槟金属大宋体轻柔浮现 + 建筑参考线延展", "sfxId": "" },
+      { "t": 0.65, "cat": "氛围铺垫", "action": "极轻金属光泽扫过字面", "sfxId": "" }
+    ]
+  }/*__PARAMS_END__*/;
+
+  const state = Object.assign({}, DEFAULT_PARAMS, { showSafe: false, playing: true, t: 0 });
+
+  const els = {
+    box: stage.querySelector("#heroWordBox"),
+    wordWrap: stage.querySelector("#luxWordWrap"),
+    lineTop: stage.querySelector("#lineTop"),
+    lineBot: stage.querySelector("#lineBot"),
+    lineLeft: stage.querySelector("#lineLeft"),
+    lineRight: stage.querySelector("#lineRight"),
+    sparks: [stage.querySelector("#sp1"), stage.querySelector("#sp2"), stage.querySelector("#sp3"), stage.querySelector("#sp4")],
+    clipTxt: stage.querySelector("#clipTxt"),
+    strokeTxt: stage.querySelector("#strokeTxt"),
+    sheenRect: stage.querySelector("#sheenRect"),
+    sub: stage.querySelector("#subPreview")
+  };
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutCubic(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 3); }
+  function easeOutQuart(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 4); }
+
+  function applyConfig() {
+    stage.classList.toggle("show-safe", !!state.showSafe);
+    const kw = String(state.keyword || "免税");
+    const autoFs = kw.length <= 2 ? (Number(state.fontSize) || 228) : (kw.length === 3 ? 176 : 142);
+    els.clipTxt.textContent = kw;
+    els.strokeTxt.textContent = kw;
+    els.clipTxt.setAttribute("font-size", String(autoFs));
+    els.strokeTxt.setAttribute("font-size", String(autoFs));
+  }
+
+  function renderAt(tSec) {
+    const dur = Number(state.duration) || 3.0;
+    const t = Math.max(0, Math.min(dur, tSec));
+    state.t = t;
+
+    // 1. 大宋体轻缩放收束淡入 + 停留期极缓呼吸（0.08s -> 0.48s）
+    const pW = easeOutQuart((t - 0.08) / 0.42);
+    const breathe = clamp01((t - 0.50) / Math.max(0.5, dur - 0.50)) * 0.032;
+    const wScale = (1.10 - 0.10 * pW) + breathe;
+    const wBlur = (1 - pW) * 8;
+    els.wordWrap.style.opacity = clamp01(pW * 1.45).toFixed(3);
+    els.wordWrap.style.transform = `scale(${wScale.toFixed(4)})`;
+    els.wordWrap.style.filter = wBlur > 0.3
+      ? `blur(${wBlur.toFixed(1)}px) drop-shadow(0 14px 26px rgba(18,16,14,0.36))`
+      : `drop-shadow(0 14px 26px rgba(18,16,14,0.36)) drop-shadow(0 3px 6px rgba(18,16,14,0.32))`;
+
+    // 2. 四条建筑十字参考线由中向两端顺滑画出（0.16s -> 0.58s）
+    const pLH = easeOutCubic((t - 0.16) / 0.42);
+    const pLV = easeOutCubic((t - 0.22) / 0.40);
+    els.lineTop.style.opacity = (pLH * 0.85).toFixed(3);
+    els.lineTop.style.transform = `scaleX(${pLH.toFixed(4)})`;
+    els.lineBot.style.opacity = (pLH * 0.85).toFixed(3);
+    els.lineBot.style.transform = `scaleX(${pLH.toFixed(4)})`;
+    els.lineLeft.style.opacity = (pLV * 0.85).toFixed(3);
+    els.lineLeft.style.transform = `scaleY(${pLV.toFixed(4)})`;
+    els.lineRight.style.opacity = (pLV * 0.85).toFixed(3);
+    els.lineRight.style.transform = `scaleY(${pLV.toFixed(4)})`;
+
+    // 3. 四角微小十字星芒闪烁
+    const pSp = easeOutCubic((t - 0.34) / 0.30);
+    els.sparks.forEach((sp, i) => {
+      const tw = 0.65 + 0.35 * Math.sin(t * 5.2 + i * 1.4);
+      sp.style.opacity = (pSp * tw).toFixed(3);
+      sp.style.transform = `scale(${(0.5 + 0.5 * pSp * tw).toFixed(3)})`;
+    });
+
+    // 4. 香槟金属斜向高光扫过字面（0.60s -> 1.55s）
+    const pSh = easeOutCubic((t - 0.60) / 0.95);
+    const shX = -280 + pSh * 1020;
+    els.sheenRect.setAttribute("x", shX.toFixed(1));
+
+    if (!isChatCut) {
+      els.sub.textContent = t < 1.15 ? (state.sub1 || "") : (state.sub2 || "");
+    }
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) {
+    window.addEventListener("resize", fit);
+    fit();
+  }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+  applyConfig();
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); }
+  else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if (state.playing) {
+      const dur = Number(state.duration) || 3.0;
+      let next = state.t + dt;
+      if (next > dur) next = 0;
+      renderAt(next);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") { Object.assign(state, msg.params || {}); applyConfig(); renderAt(state.t); }
+    else if (msg.type === "seek") { state.playing = false; renderAt(Number(msg.t) || 0); }
+    else if (msg.type === "setPlaying") { state.playing = !!msg.playing; lastTs = performance.now(); }
+    else if (msg.type === "replay") { state.playing = true; state.t = 0; lastTs = performance.now(); renderAt(0); }
+  });
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-R05", duration: state.duration };
+})();
+</script>
+</body>
+</html>

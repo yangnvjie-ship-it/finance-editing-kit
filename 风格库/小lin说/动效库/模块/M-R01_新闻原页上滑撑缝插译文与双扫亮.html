@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-R01 新闻原页上滑撑缝插译文与双扫亮（骨架模块）</title>
+<link rel="stylesheet" href="../../字体/字体表.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #07090d; overflow: hidden;
+  }
+  .viewport-shell {
+    position: relative; width: 100vw; height: 100vh; overflow: hidden;
+  }
+  .stage {
+    width: 1080px; height: 1920px;
+    flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate;
+    transform-origin: center center;
+    background: #0c0f15;
+    color: #262b33;
+    font-family: var(--xl-font-sans, "PingFang SC", sans-serif);
+    --hl-color: #E77474;
+    --brand-blue: #2754D2;
+    --cn-ink: #385182;
+  }
+
+  /* 安全区辅助线（?safe=1 可开启） */
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.72);
+    pointer-events: none; z-index: 95; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* 进场前底景（模拟前镜暗底实拍，突出白灰原页由底冲入的利落边界） */
+  .pre-backdrop {
+    position: absolute; inset: 0; z-index: 1;
+    background:
+      radial-gradient(ellipse 90% 60% at 50% 42%, #1a2130 0%, #0d1118 62%, #07090d 100%);
+  }
+
+  /* 整张新闻原页容器（负责 0.34s 高速上滑 + 纵向动态模糊） */
+  .news-sheet {
+    position: absolute; inset: 0; z-index: 10;
+    background:
+      radial-gradient(ellipse 86% 68% at 50% 44%, #F4F6F8 0%, #E7EAEF 58%, #CFD4DC 100%);
+    will-change: transform, filter;
+    overflow: hidden;
+  }
+
+  /* 极克制纸面微噪点 + 四周柔暗角 */
+  .paper-grain {
+    position: absolute; inset: 0; pointer-events: none; z-index: 1;
+    opacity: 0.055; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .paper-vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background: radial-gradient(ellipse 92% 76% at 50% 46%, transparent 52%, rgba(28, 34, 46, 0.16) 100%);
+  }
+
+  /* 严格锁在安全区内（x: 108..972, y: 231..1536）的新闻正文排版容器 */
+  .article-inner {
+    position: absolute;
+    left: 118px;
+    right: 118px;
+    top: 266px;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 顶部版头：蓝短杠 + NEWS | 日期 */
+  .meta-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    font: 700 20px/1 "Helvetica Neue", "Avenir Next", var(--xl-font-sans);
+    letter-spacing: 1.8px;
+    color: #363C46;
+    text-transform: uppercase;
+  }
+  .meta-dash {
+    width: 34px;
+    height: 4px;
+    background: var(--brand-blue);
+    border-radius: 2px;
+    flex: none;
+  }
+  .meta-sep {
+    opacity: 0.45;
+    font-weight: 400;
+  }
+
+  /* 原文几何细线蓝色英文大标题 */
+  .orig-headline {
+    font-family: "Avenir Next", "Helvetica Neue", "Futura", var(--xl-font-sans);
+    font-weight: 300;
+    font-size: 62px;
+    line-height: 1.24;
+    letter-spacing: -0.4px;
+    color: var(--brand-blue);
+    margin-bottom: 18px;
+    max-width: 844px;
+    word-break: break-word;
+  }
+
+  /* 撑开缝隙容器：初始 0px，随动效平滑展开把下方正文往下推 */
+  .cn-gap-slot {
+    overflow: hidden;
+    height: 0px;
+    margin-bottom: 0px;
+    will-change: height, margin-bottom;
+  }
+  .cn-inner {
+    padding: 10px 0 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .cn-line-mask {
+    overflow: hidden;
+    padding: 4px 6px 6px 2px;
+  }
+  .cn-line {
+    display: inline-block;
+    font-family: var(--xl-font-sub, "XLGuanHei", var(--xl-font-sans));
+    font-size: 56px;
+    line-height: 1.26;
+    letter-spacing: 2px;
+    color: var(--cn-ink);
+    will-change: transform, opacity;
+  }
+
+  /* 荧光块扫亮结构：色块压在文字底层（z-index: 0），字永不糊 */
+  .hl-wrap {
+    position: relative;
+    display: inline-block;
+    padding: 0 2px;
+    margin: 0;
+    isolation: isolate;
+  }
+  .hl-bar {
+    position: absolute;
+    left: -3px;
+    right: -3px;
+    top: 2px;
+    bottom: 0px;
+    z-index: 0;
+    background: var(--hl-color);
+    border-radius: 2px;
+    transform-origin: left center;
+    transform: scaleX(0);
+    will-change: transform;
+  }
+  .hl-txt {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* 原文导语 + 两段真实感新闻正文 + 底部 SHARE 社媒行 */
+  .body-block {
+    padding-top: 22px;
+    will-change: transform;
+  }
+  .body-lead {
+    font: italic 700 22px/1.45 "Helvetica Neue", var(--xl-font-sans);
+    color: #23272F;
+    margin-bottom: 24px;
+    letter-spacing: 0.1px;
+  }
+  .body-p {
+    font: 400 22px/1.64 "Helvetica Neue", var(--xl-font-sans);
+    color: #464C56;
+    margin-bottom: 24px;
+    letter-spacing: 0.1px;
+  }
+
+  .share-row {
+    margin-top: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+  .share-label {
+    font: 700 17px/1 "Helvetica Neue", var(--xl-font-sans);
+    letter-spacing: 1.6px;
+    color: #4B525E;
+    margin-right: 6px;
+  }
+  .share-btn {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: #1A46C6;
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .share-btn svg {
+    width: 18px; height: 18px;
+    fill: currentColor;
+  }
+
+  /* 右上角主讲人圆窗（独立预览展示 0.24s 平滑放大落位；ChatCut 态自动隐藏交给原生轨） */
+  .pip-circle {
+    position: absolute;
+    right: 112px;
+    top: 252px;
+    width: 244px;
+    height: 244px;
+    border-radius: 50%;
+    z-index: 30;
+    border: 4px solid rgba(255, 255, 255, 0.94);
+    box-shadow: 0 18px 40px rgba(15, 22, 36, 0.28), 0 0 0 1px rgba(15, 22, 36, 0.08);
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 34%, #d6dbe3 0%, #aeb7c4 52%, #7d8899 100%);
+    transform-origin: center center;
+    will-change: transform;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .pip-avatar-svg {
+    width: 84%;
+    height: 84%;
+    opacity: 0.85;
+  }
+  .pip-tag {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font: 600 16px/1 var(--xl-font-sans);
+    color: rgba(255, 255, 255, 0.92);
+    background: rgba(20, 26, 38, 0.56);
+    padding: 5px 12px;
+    border-radius: 99px;
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+  }
+
+  /* 独立预览正文字幕占位（欣意冠黑体铁律；ChatCut 态自动隐藏） */
+  .sub-preview {
+    position: absolute;
+    left: 108px;
+    right: 108px;
+    top: 1388px;
+    z-index: 40;
+    text-align: center;
+    font: 400 54px/1.25 var(--xl-font-sub, "XLGuanHei", sans-serif);
+    color: #FFFFFF;
+    text-shadow:
+      0 3px 10px rgba(0, 0, 0, 0.62),
+      0 1px 3px rgba(0, 0, 0, 0.85);
+    pointer-events: none;
+    letter-spacing: 1px;
+  }
+
+  .stage.is-chatcut .pip-circle,
+  .stage.is-chatcut .sub-preview {
+    display: none !important;
+  }
+
+  /* 离屏 SVG 滤镜容器（用于纯纵向动态模糊 feGaussianBlur stdDeviation="0, N"） */
+  .svg-defs {
+    position: absolute; width: 0; height: 0; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true">
+  <defs>
+    <filter id="vMotionBlur" x="-10%" y="-25%" width="120%" height="150%">
+      <feGaussianBlur id="vBlurNode" in="SourceGraphic" stdDeviation="0,0" />
+    </filter>
+  </defs>
+</svg>
+
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="safe-guide"></div>
+    <div class="pre-backdrop"></div>
+
+    <!-- 新闻原页整体 -->
+    <div class="news-sheet" id="newsSheet">
+      <div class="paper-grain"></div>
+      <div class="paper-vignette"></div>
+
+      <article class="article-inner" id="articleInner">
+        <div class="meta-row">
+          <span class="meta-dash"></span>
+          <span id="elKicker">NEWS</span>
+          <span class="meta-sep">|</span>
+          <span id="elDate">JAN 30, 2026</span>
+        </div>
+
+        <h1 class="orig-headline" id="elOrigHeadline"></h1>
+
+        <!-- 撑缝插入的中文译文层 -->
+        <div class="cn-gap-slot" id="cnGapSlot">
+          <div class="cn-inner" id="cnInner">
+            <div class="cn-line-mask">
+              <div class="cn-line" id="cnLine1"></div>
+            </div>
+            <div class="cn-line-mask">
+              <div class="cn-line" id="cnLine2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 英文正文与底部社媒分享栏（随撑缝平滑下移） -->
+        <div class="body-block" id="bodyBlock">
+          <p class="body-lead" id="elLead"></p>
+          <p class="body-p" id="elP1"></p>
+          <p class="body-p" id="elP2"></p>
+
+          <div class="share-row" id="shareRow">
+            <span class="share-label">SHARE</span>
+            <span class="share-btn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v6h3v-6h3l1-3h-4v-2c0-.6.4-1 1-1z"/></svg></span>
+            <span class="share-btn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18.2 4h2.6l-5.7 6.5L21.8 20h-5.2l-4.1-5.4L7.8 20H5.2l6.1-7L4.8 4h5.3l3.7 4.9L18.2 4zm-.9 14.4h1.4L9.2 5.5H7.7l9.6 12.9z"/></svg></span>
+            <span class="share-btn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.9 8.5H4.1V19h2.8V8.5zM5.5 4.2a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 0 0 0-3.2zM19.9 12.9c0-3-1.6-4.6-4-4.6-1.8 0-2.7 1-3.1 1.7V8.5H10V19h2.8v-5.5c0-1.5.8-2.4 2-2.4 1.2 0 1.9.8 1.9 2.4V19h3.2v-6.1z"/></svg></span>
+            <span class="share-btn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm8 7 8-5H4l8 5z"/></svg></span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- 右上角主讲人圆窗占位（独立预览用） -->
+    <div class="pip-circle" id="pipCircle">
+      <svg class="pip-avatar-svg" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="74" r="36" fill="#2c3545" />
+        <path d="M36 196 C38 144, 68 124, 100 124 C132 124, 162 144, 164 196 Z" fill="#2c3545" />
+      </svg>
+      <span class="pip-tag">主讲人圆窗</span>
+    </div>
+
+    <!-- 独立预览字幕占位 -->
+    <div class="sub-preview" id="subPreview"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById && root.getElementById("stage")) ||
+    (root.querySelector && root.querySelector("#stage")) ||
+    document.getElementById("stage");
+  if (!stage) return;
+
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/{
+    "duration": 4.6,
+    "kicker": "NEWS",
+    "date": "JAN 30, 2026",
+    "origHeadline": "Blue Origin to Pause New Shepard Flights for No Less Than Two Years",
+    "cnLine1": "蓝色起源将暂停太空旅游",
+    "hl1": "暂停",
+    "cnLine2": "飞行至少两年",
+    "hl2": "至少两年",
+    "bodyLead": "Resources will be redirected to further accelerate lunar human flight program",
+    "bodyP1": "The company announced today it will pause commercial suborbital flights and shift engineering resources to accelerate next-generation deep-space capabilities. The decision reflects long-term strategic priorities across core infrastructure.",
+    "bodyP2": "The reusable launch vehicle has completed 38 flights and carried 98 passengers above the Kármán line to date, supporting more than 200 research payloads from universities, institutes, and partner agencies.",
+    "brandBlue": "#2754D2",
+    "cnInk": "#385182",
+    "hlColor": "#E77474",
+    "showShare": true,
+    "showPip": true,
+    "tSlideStart": 0.08,
+    "tSlideDur": 0.34,
+    "tPipStart": 0.36,
+    "tPipDur": 0.24,
+    "tGapStart": 0.44,
+    "tGapDur": 0.24,
+    "tHl1Start": 1.25,
+    "tHl1Dur": 0.30,
+    "tHl2Start": 2.95,
+    "tHl2Dur": 0.37,
+    "sub1": "今年一月份，官方突然宣布",
+    "sub2": "它那个小火箭停飞了",
+    "sub3": "至少两年",
+    "sfxCues": [
+      { "t": 0.08, "cat": "滑入转场", "action": "新闻原页高速上滑", "sfxId": "" },
+      { "t": 0.44, "cat": "纸张书写", "action": "正文下推撑缝插中文", "sfxId": "" },
+      { "t": 1.25, "cat": "纸张书写", "action": "珊瑚红荧光短扫「暂停」", "sfxId": "" },
+      { "t": 2.95, "cat": "纸张书写", "action": "珊瑚红荧光长扫「至少两年」", "sfxId": "" }
+    ]
+  }/*__PARAMS_END__*/;
+
+  const state = Object.assign({}, DEFAULT_PARAMS, {
+    showSafe: false,
+    playing: true,
+    t: 0
+  });
+
+  const els = {
+    newsSheet: stage.querySelector("#newsSheet"),
+    elKicker: stage.querySelector("#elKicker"),
+    elDate: stage.querySelector("#elDate"),
+    elOrigHeadline: stage.querySelector("#elOrigHeadline"),
+    cnGapSlot: stage.querySelector("#cnGapSlot"),
+    cnInner: stage.querySelector("#cnInner"),
+    cnLine1: stage.querySelector("#cnLine1"),
+    cnLine2: stage.querySelector("#cnLine2"),
+    elLead: stage.querySelector("#elLead"),
+    elP1: stage.querySelector("#elP1"),
+    elP2: stage.querySelector("#elP2"),
+    shareRow: stage.querySelector("#shareRow"),
+    pipCircle: stage.querySelector("#pipCircle"),
+    subPreview: stage.querySelector("#subPreview"),
+    vBlurNode: document.getElementById("vBlurNode")
+  };
+
+  let hlBar1 = null;
+  let hlBar2 = null;
+  let measuredCnHeight = 196;
+
+  function escHtml(str) {
+    return String(str ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function renderHighlightedLine(fullText, targetWord, barId) {
+    const s = String(fullText || "");
+    const w = String(targetWord || "");
+    if (!w) return escHtml(s);
+    const idx = s.indexOf(w);
+    if (idx === -1) return escHtml(s);
+    const before = escHtml(s.slice(0, idx));
+    const hit = escHtml(s.slice(idx, idx + w.length));
+    const after = escHtml(s.slice(idx + w.length));
+    return `${before}<span class="hl-wrap"><span class="hl-bar" id="${barId}"></span><span class="hl-txt">${hit}</span></span>${after}`;
+  }
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutQuart(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 4); }
+  function easeOutCubic(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 3); }
+  function easeInOutCubic(x) {
+    x = clamp01(x);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  }
+
+  function applyConfig() {
+    stage.style.setProperty("--brand-blue", state.brandBlue || "#2754D2");
+    stage.style.setProperty("--cn-ink", state.cnInk || "#385182");
+    stage.style.setProperty("--hl-color", state.hlColor || "#E77474");
+    stage.classList.toggle("show-safe", !!state.showSafe);
+
+    els.elKicker.textContent = state.kicker || "NEWS";
+    els.elDate.textContent = state.date || "";
+    els.elOrigHeadline.textContent = state.origHeadline || "";
+
+    els.cnLine1.innerHTML = renderHighlightedLine(state.cnLine1, state.hl1, "hlBar1");
+    els.cnLine2.innerHTML = renderHighlightedLine(state.cnLine2, state.hl2, "hlBar2");
+    hlBar1 = stage.querySelector("#hlBar1");
+    hlBar2 = stage.querySelector("#hlBar2");
+
+    els.elLead.textContent = state.bodyLead || "";
+    els.elP1.textContent = state.bodyP1 || "";
+    els.elP2.textContent = state.bodyP2 || "";
+    els.shareRow.style.display = state.showShare ? "flex" : "none";
+
+    if (!isChatCut) {
+      els.pipCircle.style.display = state.showPip ? "flex" : "none";
+    }
+
+    // 测量中文两行完整展开高度，用于精准撑缝
+    const prevH = els.cnGapSlot.style.height;
+    els.cnGapSlot.style.height = "auto";
+    measuredCnHeight = Math.max(els.cnInner.scrollHeight || 196, 120);
+    els.cnGapSlot.style.height = prevH;
+  }
+
+  function renderAt(tSec) {
+    const dur = Number(state.duration) || 4.6;
+    const t = Math.max(0, Math.min(dur, tSec));
+    state.t = t;
+
+    // 1. 原页高速上滑入场 + 速度驱动纯纵向动态模糊（0.08s -> 0.42s）
+    const uSlide = clamp01((t - state.tSlideStart) / Math.max(0.05, state.tSlideDur));
+    const pSlide = easeOutQuart(uSlide);
+    const slideY = (1 - pSlide) * 1920;
+    els.newsSheet.style.transform = `translate3d(0, ${slideY.toFixed(1)}px, 0)`;
+
+    // 纵向动态模糊正比于瞬时导数 d(easeOutQuart)/du = 4*(1-u)^3，在 u=0 与 u=1 两侧自然收零
+    let blurY = 0;
+    if (uSlide > 0.01 && uSlide < 0.96) {
+      const vel = Math.pow(1 - uSlide, 2.2) * Math.sin(Math.min(1, uSlide * 5) * Math.PI * 0.5);
+      blurY = Math.max(0, vel * 34);
+    }
+    if (els.vBlurNode) {
+      if (blurY > 0.35) {
+        els.vBlurNode.setAttribute("stdDeviation", `0,${blurY.toFixed(2)}`);
+        els.newsSheet.style.filter = "url(#vMotionBlur)";
+      } else {
+        els.vBlurNode.setAttribute("stdDeviation", "0,0");
+        els.newsSheet.style.filter = "none";
+      }
+    }
+
+    // 2. 右上角圆窗同步轻微放大落位（0.36s -> 0.60s）
+    const pPip = easeOutCubic((t - state.tPipStart) / Math.max(0.05, state.tPipDur));
+    const pipScale = 0.84 + 0.16 * pPip;
+    const pipTx = (1 - pPip) * 20;
+    const pipTy = (1 - pPip) * -18;
+    els.pipCircle.style.transform = `translate3d(${pipTx.toFixed(1)}px, ${pipTy.toFixed(1)}px, 0) scale(${pipScale.toFixed(4)})`;
+
+    // 3. 英文正文下推撑开缝隙 + 中文两行自下而上遮罩揭露（0.44s -> 0.68s）
+    const pGap = easeOutCubic((t - state.tGapStart) / Math.max(0.05, state.tGapDur));
+    els.cnGapSlot.style.height = `${(measuredCnHeight * pGap).toFixed(1)}px`;
+    els.cnGapSlot.style.marginBottom = `${(6 * pGap).toFixed(1)}px`;
+
+    // 1:1 复刻原片：底行先在缝隙里顶出，顶行慢约 0.06s 紧随滑出
+    const pLine2 = easeOutCubic((t - state.tGapStart) / Math.max(0.05, state.tGapDur * 0.72));
+    const pLine1 = easeOutCubic((t - (state.tGapStart + 0.06)) / Math.max(0.05, state.tGapDur * 0.78));
+    els.cnLine2.style.transform = `translate3d(0, ${((1 - pLine2) * 76).toFixed(1)}px, 0)`;
+    els.cnLine2.style.opacity = clamp01(pLine2 * 1.4).toFixed(3);
+    els.cnLine1.style.transform = `translate3d(0, ${((1 - pLine1) * 76).toFixed(1)}px, 0)`;
+    els.cnLine1.style.opacity = clamp01(pLine1 * 1.4).toFixed(3);
+
+    // 4a. 第一道珊瑚红荧光块从 0% 起右扫（1.25s -> 1.55s，0.30s）
+    const pHl1 = easeOutCubic((t - state.tHl1Start) / Math.max(0.05, state.tHl1Dur));
+    if (hlBar1) hlBar1.style.transform = `scaleX(${pHl1.toFixed(4)})`;
+
+    // 4b. 第二道珊瑚红荧光块从 0% 起右扫（2.95s -> 3.32s，0.37s）
+    const pHl2 = easeOutCubic((t - state.tHl2Start) / Math.max(0.05, state.tHl2Dur));
+    if (hlBar2) hlBar2.style.transform = `scaleX(${pHl2.toFixed(4)})`;
+
+    // 5. 独立预览字幕跟随节拍
+    if (!isChatCut) {
+      if (t < state.tHl1Start - 0.08) els.subPreview.textContent = state.sub1 || "";
+      else if (t < state.tHl2Start - 0.08) els.subPreview.textContent = state.sub2 || "";
+      else els.subPreview.textContent = state.sub3 || "";
+    }
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) {
+    window.addEventListener("resize", fit);
+    fit();
+  }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+
+  applyConfig();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      applyConfig();
+      renderAt(state.t);
+    });
+  }
+
+  if (qs.has("t")) {
+    state.playing = false;
+    renderAt(Number(qs.get("t")) || 0);
+  } else {
+    renderAt(0);
+  }
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if (state.playing) {
+      const dur = Number(state.duration) || 4.6;
+      let next = state.t + dt;
+      if (next > dur) next = 0;
+      renderAt(next);
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "timeUpdate", t: state.t, duration: dur }, "*");
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") {
+      Object.assign(state, msg.params || {});
+      applyConfig();
+      renderAt(state.t);
+    } else if (msg.type === "seek") {
+      state.playing = false;
+      renderAt(Number(msg.t) || 0);
+    } else if (msg.type === "setPlaying") {
+      state.playing = !!msg.playing;
+      lastTs = performance.now();
+    } else if (msg.type === "replay") {
+      state.playing = true;
+      state.t = 0;
+      lastTs = performance.now();
+      renderAt(0);
+    }
+  });
+
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-R01", duration: state.duration };
+})();
+</script>
+</body>
+</html>

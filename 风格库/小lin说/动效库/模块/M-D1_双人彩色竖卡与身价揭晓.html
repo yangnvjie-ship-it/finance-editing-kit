@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-D1 双人彩色竖卡与身价揭晓（1:1 复刻 M15）</title>
+<link rel="stylesheet" href="../../皮肤基线.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #07080c; overflow: hidden; }
+  .viewport-shell { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage {
+    width: 1080px; height: 1920px;
+    flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate;
+    transform-origin: center center;
+    background: #0d0e12;
+    color: #FFFFFF;
+    font-family: var(--xl-font-sans);
+  }
+  .stage.is-chatcut.mode-shoulder { background: transparent; }
+
+  /* 暗调电影失焦背景（1:1 复刻 M15 极暗冷灰景深底，拒绝死黑） */
+  .bg-layer {
+    position: absolute; inset: 0; z-index: 0; overflow: hidden;
+  }
+  .bg-photo {
+    position: absolute; inset: -30px;
+    width: calc(100% + 60px); height: calc(100% + 60px);
+    object-fit: cover;
+    filter: grayscale(1) brightness(0.16) contrast(1.18) blur(12px);
+    transform: scale(1.06);
+  }
+  .bg-vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 38%, rgba(255, 255, 255, 0.04) 0%, rgba(10, 11, 15, 0.35) 56%, rgba(5, 6, 9, 0.78) 100%),
+      linear-gradient(180deg, rgba(8, 9, 12, 0.55) 0%, transparent 18%, transparent 72%, rgba(7, 8, 11, 0.92) 92%, #07080c 100%);
+  }
+
+  /* 口播双肩模式底图与前景人物抠像 */
+  .shoulder-bg, .shoulder-fg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; pointer-events: none; display: none;
+  }
+  .shoulder-bg { z-index: 1; }
+  .shoulder-fg { z-index: 26; }
+  .stage.mode-shoulder .bg-layer { display: none; }
+  .stage.mode-shoulder .shoulder-bg,
+  .stage.mode-shoulder .shoulder-fg { display: block; }
+  .stage.mode-shoulder.is-chatcut .shoulder-bg,
+  .stage.mode-shoulder.is-chatcut .shoulder-fg { display: none; }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.78);
+    pointer-events: none; z-index: 90; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* 舞台容器：承载双张彩色竖卡 */
+  .cards-layer {
+    position: absolute; inset: 0; z-index: 12;
+    perspective: 1800px;
+    pointer-events: none;
+  }
+
+  /* 单张彩色竖卡（418 × 1260，双卡总宽 418+24+418=860px，严格落入 x=108..972、y=231..1536 安全区） */
+  .hero-card {
+    position: absolute;
+    top: 244px;
+    width: 418px;
+    height: 1256px;
+    transform-origin: center center;
+    will-change: transform, opacity;
+  }
+  .hero-card--left  { left: 110px; }
+  .hero-card--right { left: 552px; }
+
+  /* 卡片厚实半透外框 + 渐变主体 + 底部柔化融黑遮罩（1:1 复刻 M15 双层发光框质感） */
+  .card-shell {
+    position: absolute; inset: 0;
+    border-radius: 34px 34px 16px 16px;
+    padding: 20px;
+    background: linear-gradient(
+      180deg,
+      var(--card-rim-top, rgba(132, 128, 194, 0.84)) 0%,
+      var(--card-rim-mid, rgba(112, 108, 172, 0.74)) 62%,
+      rgba(90, 86, 148, 0.20) 92%,
+      transparent 100%
+    );
+    box-shadow: 0 28px 68px rgba(0, 0, 0, 0.62);
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 76%, rgba(0,0,0,0.45) 90%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 76%, rgba(0,0,0,0.45) 90%, transparent 100%);
+  }
+  .card-inner {
+    position: relative;
+    width: 100%; height: 100%;
+    border-radius: 20px 20px 10px 10px;
+    background: linear-gradient(
+      180deg,
+      var(--card-bg-top, #514C8A) 0%,
+      var(--card-bg-mid, #413D73) 56%,
+      var(--card-bg-bot, #2A274E) 100%
+    );
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 0 36px rgba(0, 0, 0, 0.14);
+    overflow: hidden;
+  }
+  .card-inner::before {
+    content: "";
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 14%, rgba(255, 255, 255, 0.14), transparent 58%);
+  }
+
+  /* 卡片顶部排版（中文姓名 + 英文副标 + 三圆点 + 身份标签） */
+  .card-head {
+    position: relative; z-index: 4;
+    padding: 138px 20px 0;
+    text-align: center;
+  }
+  .card-name {
+    font: 400 46px/1.15 "XLGuanHei", var(--xl-font-sub);
+    color: #FFFFFF;
+    letter-spacing: 1px;
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+    white-space: nowrap;
+  }
+  .card-en {
+    margin-top: 10px;
+    font: 500 21px/1.2 var(--xl-font-sans);
+    color: rgba(255, 255, 255, 0.72);
+    letter-spacing: 0.6px;
+    white-space: nowrap;
+  }
+  .card-dots {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    margin: 18px 0 16px;
+  }
+  .card-dots span {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.58);
+  }
+  .card-role {
+    font: 500 30px/1.25 var(--xl-font-sans);
+    color: rgba(255, 255, 255, 0.88);
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  /* 人物破框主体层（支持真实去背 PNG 破框叠出；无图时呈现精致暗玻勋章与剪影光环） */
+  .subject-wrap {
+    position: absolute;
+    left: -34px; right: -34px;
+    top: 410px; bottom: -16px;
+    z-index: 8;
+    display: flex; align-items: flex-end; justify-content: center;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 82%, rgba(0,0,0,0.45) 93%, transparent 100%);
+    mask-image: linear-gradient(180deg, #000 0%, #000 82%, rgba(0,0,0,0.45) 93%, transparent 100%);
+  }
+  .subject-img {
+    width: 100%; height: 100%;
+    object-fit: contain; object-position: center bottom;
+    filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.56));
+    display: none;
+  }
+  .subject-img.has-src { display: block; }
+
+  /* 默认无外接抠像图时的精致高级感占位（杂志封面感磨砂圆章 + 巨大透明首字水印，拒绝简笔画） */
+  .subject-editorial {
+    position: relative;
+    width: 344px; height: 690px;
+    margin-bottom: 42px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 24px;
+  }
+  .subject-editorial.hidden { display: none; }
+  .ed-halo {
+    position: absolute; top: 86px; left: 50%; transform: translateX(-50%);
+    width: 320px; height: 320px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.04) 55%, transparent 72%);
+  }
+  .ed-medallion {
+    position: relative; z-index: 2;
+    width: 262px; height: 262px; border-radius: 50%;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.20), rgba(14, 16, 28, 0.36));
+    border: 2.5px solid rgba(255, 255, 255, 0.38);
+    box-shadow: 0 24px 52px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(8px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .ed-mono {
+    font: 700 108px/0.95 var(--xl-font-num);
+    color: rgba(255, 255, 255, 0.94);
+    letter-spacing: 2px;
+    text-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+  }
+  .ed-subcode {
+    margin-top: 8px;
+    font: 600 17px/1 var(--xl-font-mono);
+    letter-spacing: 3px;
+    color: rgba(255, 255, 255, 0.68);
+    text-transform: uppercase;
+  }
+  .ed-caption {
+    position: relative; z-index: 2;
+    padding: 9px 22px; border-radius: 999px;
+    background: rgba(10, 12, 20, 0.34);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    font: 500 20px/1.2 var(--xl-font-sans);
+    color: rgba(255, 255, 255, 0.80);
+    letter-spacing: 1px;
+  }
+  .ed-watermark {
+    position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
+    font: 700 210px/0.85 var(--xl-font-num);
+    color: rgba(255, 255, 255, 0.08);
+    letter-spacing: -4px;
+    white-space: nowrap;
+  }
+
+  /* 底部整屏暗部柔化层，使破框人物下半身自然融入暗底 */
+  .floor-fade {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 480px; z-index: 16;
+    background: linear-gradient(180deg, transparent 0%, rgba(8, 9, 12, 0.56) 36%, rgba(8, 9, 12, 0.92) 72%, #07080c 100%);
+    pointer-events: none;
+  }
+  .stage.mode-shoulder .floor-fade { display: none; }
+
+  /* 侧边揭晓面板（圆形主讲人小窗 + 指标标签 + 悬念 ??? / 巨大数值 + 英文副标） */
+  .reveal-panel {
+    position: absolute;
+    top: 290px;
+    width: 418px;
+    z-index: 20;
+    display: flex; flex-direction: column; align-items: center;
+    opacity: 0; pointer-events: none;
+    will-change: transform, opacity;
+  }
+  .reveal-panel--left  { left: 110px; }
+  .reveal-panel--right { left: 552px; }
+
+  .pip-circle {
+    width: 224px; height: 224px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 4px solid rgba(255, 255, 255, 0.82);
+    box-shadow: 0 20px 44px rgba(0, 0, 0, 0.62), 0 0 0 8px rgba(255, 255, 255, 0.07);
+    background: #141822;
+  }
+  .pip-circle img {
+    width: 100%; height: 100%;
+    object-fit: cover; object-position: 50% 24%;
+  }
+  .stage.is-chatcut .pip-circle img { opacity: 0; }
+  .stage.is-chatcut .pip-circle { background: transparent; }
+
+  .metric-cn {
+    margin-top: 34px;
+    font: 500 38px/1.2 var(--xl-font-sans);
+    color: rgba(255, 255, 255, 0.82);
+    letter-spacing: 4px;
+  }
+
+  .val-stage {
+    position: relative;
+    margin-top: 24px;
+    height: 180px; width: 100%;
+    display: flex; align-items: baseline; justify-content: center; gap: 10px;
+  }
+  .val-prefix {
+    font: 600 42px/1 var(--xl-font-num);
+    color: rgba(255, 255, 255, 0.86);
+    transform: translateY(-10px);
+  }
+  .val-slot {
+    position: relative;
+    display: inline-flex; align-items: baseline; justify-content: center;
+    min-width: 210px; height: 158px;
+  }
+  .val-q, .val-num {
+    position: absolute; left: 50%; top: 50%;
+    white-space: nowrap;
+    font: 700 144px/0.95 var(--xl-font-num);
+    letter-spacing: 2px;
+    transform-origin: center center;
+  }
+  .val-q {
+    color: rgba(255, 255, 255, 0.90);
+    font-size: 118px;
+    letter-spacing: 8px;
+    text-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+  }
+  .val-num {
+    color: #FFFFFF;
+    text-shadow: 0 10px 30px rgba(0, 0, 0, 0.56), 0 0 28px rgba(255, 255, 255, 0.24);
+  }
+  .val-unit {
+    font: 600 38px/1 var(--xl-font-sans);
+    color: rgba(255, 255, 255, 0.84);
+    transform: translateY(-8px);
+  }
+
+  .metric-en {
+    margin-top: 10px;
+    font: 500 22px/1.2 var(--xl-font-sans);
+    color: rgba(255, 255, 255, 0.42);
+    letter-spacing: 2px;
+  }
+
+  /* 底部预览字幕（ChatCut 态自动隐藏） */
+  .stage.is-chatcut .sub-preview { display: none; }
+  .sub-preview {
+    position: absolute; left: 50%; top: 1432px; transform: translateX(-50%);
+    max-width: 840px; white-space: nowrap; text-align: center;
+    font: 400 54px/1.18 "XLGuanHei", var(--xl-font-sub); color: #FFFFFF;
+    letter-spacing: 1px;
+    text-shadow: 0 3px 10px rgba(0, 0, 0, 0.90), 0 2px 18px rgba(0, 0, 0, 0.65);
+    z-index: 40;
+  }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="bg-layer">
+      <img class="bg-photo" src="../../../../稳就业工程/动效_v2/01-03_破冰开场/assets/broll_03.jpg" alt="" />
+      <div class="bg-vignette"></div>
+    </div>
+
+    <!-- 模式 2：双肩背后彩色竖卡口播底图与前景人物抠像 -->
+    <img class="shoulder-bg" src="../../../../稳就业工程/动效_v2/01-03_破冰开场/assets/koubo_01.jpg" alt="" />
+    <img class="shoulder-fg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" />
+
+    <div class="safe-guide"></div>
+
+    <!-- 双张彩色对比竖卡 -->
+    <div class="cards-layer">
+      <!-- 左侧卡片（默认蓝紫） -->
+      <div class="hero-card hero-card--left" id="cardLeft">
+        <div class="card-shell">
+          <div class="card-inner">
+            <div class="card-head">
+              <div class="card-name" id="leftName">特拉维斯·凯尔斯</div>
+              <div class="card-en" id="leftEn">Travis Kelce</div>
+              <div class="card-dots"><span></span><span></span><span></span></div>
+              <div class="card-role" id="leftRole">职业橄榄球运动员</div>
+            </div>
+          </div>
+        </div>
+        <div class="subject-wrap">
+          <img class="subject-img" id="leftImgEl" alt="" />
+          <div class="subject-editorial" id="leftEd">
+            <div class="ed-halo"></div>
+            <div class="ed-medallion">
+              <div class="ed-mono" id="leftMono">87</div>
+              <div class="ed-subcode" id="leftCode">SIDE A</div>
+            </div>
+            <div class="ed-caption" id="leftCap">可传 leftImg 去背人像</div>
+            <div class="ed-watermark" id="leftWm">87</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧卡片（默认玫红） -->
+      <div class="hero-card hero-card--right" id="cardRight">
+        <div class="card-shell">
+          <div class="card-inner">
+            <div class="card-head">
+              <div class="card-name" id="rightName">泰勒·斯威夫特</div>
+              <div class="card-en" id="rightEn">Taylor Swift</div>
+              <div class="card-dots"><span></span><span></span><span></span></div>
+              <div class="card-role" id="rightRole">知名歌手</div>
+            </div>
+          </div>
+        </div>
+        <div class="subject-wrap">
+          <img class="subject-img" id="rightImgEl" alt="" />
+          <div class="subject-editorial" id="rightEd">
+            <div class="ed-halo"></div>
+            <div class="ed-medallion">
+              <div class="ed-mono" id="rightMono">TS</div>
+              <div class="ed-subcode" id="rightCode">SIDE B</div>
+            </div>
+            <div class="ed-caption" id="rightCap">可传 rightImg 去背人像</div>
+            <div class="ed-watermark" id="rightWm">13</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="floor-fade"></div>
+
+    <!-- 左侧数值揭晓区（展示右卡人物身价时出现） -->
+    <div class="reveal-panel reveal-panel--left" id="revealLeft">
+      <div class="pip-circle">
+        <img src="../../../../稳就业工程/动效_v2/01-03_破冰开场/assets/pip_03.jpg" alt="主讲人圆窗" />
+      </div>
+      <div class="metric-cn" id="metricCn1">身价</div>
+      <div class="val-stage">
+        <span class="val-prefix" id="prefix1">$</span>
+        <span class="val-slot">
+          <span class="val-q" id="q1">???</span>
+          <span class="val-num" id="num1">20</span>
+        </span>
+        <span class="val-unit" id="unit1">亿</span>
+      </div>
+      <div class="metric-en" id="metricEn1">Net Worth</div>
+    </div>
+
+    <!-- 右侧数值揭晓区（展示左卡人物身价时出现） -->
+    <div class="reveal-panel reveal-panel--right" id="revealRight">
+      <div class="pip-circle">
+        <img src="../../../../稳就业工程/动效_v2/01-03_破冰开场/assets/pip_03.jpg" alt="主讲人圆窗" />
+      </div>
+      <div class="metric-cn" id="metricCn2">身价</div>
+      <div class="val-stage">
+        <span class="val-prefix" id="prefix2">$</span>
+        <span class="val-slot">
+          <span class="val-q" id="q2">???</span>
+          <span class="val-num" id="num2">0.9</span>
+        </span>
+        <span class="val-unit" id="unit2">亿</span>
+      </div>
+      <div class="metric-en" id="metricEn2">Net Worth</div>
+    </div>
+
+    <div class="sub-preview" id="subPreview">但他俩的身价</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById ? root.getElementById("stage") : null) || document.getElementById("stage");
+  if (!stage) return;
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  const DURATION = 8.4;
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/
+{
+  "mode": "reveal_compare",
+  "leftName": "特拉维斯·凯尔斯",
+  "leftEn": "Travis Kelce",
+  "leftRole": "职业橄榄球运动员",
+  "leftVal": "0.9",
+  "leftBadge": "87",
+  "leftColor": "#4F4B88",
+  "leftImg": "",
+  "rightName": "泰勒·斯威夫特",
+  "rightEn": "Taylor Swift",
+  "rightRole": "知名歌手",
+  "rightVal": "20",
+  "rightBadge": "TS",
+  "rightColor": "#A23368",
+  "rightImg": "",
+  "metricLabel": "身价",
+  "metricEn": "Net Worth",
+  "prefix": "$",
+  "unit": "亿",
+  "accent": "#EAE682"
+}
+  /*__PARAMS_END__*/;
+  const state = Object.assign({}, DEFAULT_PARAMS, { showSafe: false, playing: true, t: 0 });
+
+  const els = {
+    cardLeft: stage.querySelector("#cardLeft"),
+    cardRight: stage.querySelector("#cardRight"),
+    leftName: stage.querySelector("#leftName"),
+    leftEn: stage.querySelector("#leftEn"),
+    leftRole: stage.querySelector("#leftRole"),
+    leftImgEl: stage.querySelector("#leftImgEl"),
+    leftEd: stage.querySelector("#leftEd"),
+    leftMono: stage.querySelector("#leftMono"),
+    leftWm: stage.querySelector("#leftWm"),
+    rightName: stage.querySelector("#rightName"),
+    rightEn: stage.querySelector("#rightEn"),
+    rightRole: stage.querySelector("#rightRole"),
+    rightImgEl: stage.querySelector("#rightImgEl"),
+    rightEd: stage.querySelector("#rightEd"),
+    rightMono: stage.querySelector("#rightMono"),
+    rightWm: stage.querySelector("#rightWm"),
+    revealLeft: stage.querySelector("#revealLeft"),
+    revealRight: stage.querySelector("#revealRight"),
+    metricCn1: stage.querySelector("#metricCn1"),
+    metricEn1: stage.querySelector("#metricEn1"),
+    prefix1: stage.querySelector("#prefix1"),
+    unit1: stage.querySelector("#unit1"),
+    q1: stage.querySelector("#q1"),
+    num1: stage.querySelector("#num1"),
+    metricCn2: stage.querySelector("#metricCn2"),
+    metricEn2: stage.querySelector("#metricEn2"),
+    prefix2: stage.querySelector("#prefix2"),
+    unit2: stage.querySelector("#unit2"),
+    q2: stage.querySelector("#q2"),
+    num2: stage.querySelector("#num2"),
+    subPreview: stage.querySelector("#subPreview")
+  };
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutCubic(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 3); }
+  function easeInOutCubic(x) { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  function easeOutBack(x) { x = clamp01(x); const c1 = 1.65, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+
+  function hexToRgb(hex) {
+    const clean = String(hex || "").replace("#", "").trim();
+    if (clean.length !== 6) return [79, 75, 136];
+    return [parseInt(clean.slice(0, 2), 16), parseInt(clean.slice(2, 4), 16), parseInt(clean.slice(4, 6), 16)];
+  }
+  function mixRgb(rgb, target, ratio) {
+    return rgb.map((c, i) => Math.round(c + (target[i] - c) * ratio));
+  }
+  function setCardPalette(el, hex) {
+    const base = hexToRgb(hex);
+    const rimTop = mixRgb(base, [255, 255, 255], 0.28);
+    const rimMid = mixRgb(base, [255, 255, 255], 0.16);
+    const bgMid  = mixRgb(base, [0, 0, 0], 0.18);
+    const bgBot  = mixRgb(base, [0, 0, 0], 0.50);
+    el.style.setProperty("--card-rim-top", `rgba(${rimTop[0]}, ${rimTop[1]}, ${rimTop[2]}, 0.86)`);
+    el.style.setProperty("--card-rim-mid", `rgba(${rimMid[0]}, ${rimMid[1]}, ${rimMid[2]}, 0.76)`);
+    el.style.setProperty("--card-bg-top", `rgb(${base[0]}, ${base[1]}, ${base[2]})`);
+    el.style.setProperty("--card-bg-mid", `rgb(${bgMid[0]}, ${bgMid[1]}, ${bgMid[2]})`);
+    el.style.setProperty("--card-bg-bot", `rgb(${bgBot[0]}, ${bgBot[1]}, ${bgBot[2]})`);
+  }
+
+  function applyConfig() {
+    stage.classList.toggle("show-safe", !!state.showSafe);
+    stage.classList.toggle("mode-shoulder", state.mode === "shoulder_cards");
+
+    els.leftName.textContent = state.leftName;
+    els.leftEn.textContent = state.leftEn;
+    els.leftRole.textContent = state.leftRole;
+    els.leftMono.textContent = state.leftBadge || String(state.leftName || "A").slice(0, 2);
+    els.leftWm.textContent = state.leftBadge || "A";
+
+    els.rightName.textContent = state.rightName;
+    els.rightEn.textContent = state.rightEn;
+    els.rightRole.textContent = state.rightRole;
+    els.rightMono.textContent = state.rightBadge || String(state.rightName || "B").slice(0, 2);
+    els.rightWm.textContent = state.rightBadge || "B";
+
+    if (state.leftImg) {
+      els.leftImgEl.src = state.leftImg;
+      els.leftImgEl.classList.add("has-src");
+      els.leftEd.classList.add("hidden");
+    } else {
+      els.leftImgEl.removeAttribute("src");
+      els.leftImgEl.classList.remove("has-src");
+      els.leftEd.classList.remove("hidden");
+    }
+    if (state.rightImg) {
+      els.rightImgEl.src = state.rightImg;
+      els.rightImgEl.classList.add("has-src");
+      els.rightEd.classList.add("hidden");
+    } else {
+      els.rightImgEl.removeAttribute("src");
+      els.rightImgEl.classList.remove("has-src");
+      els.rightEd.classList.remove("hidden");
+    }
+
+    setCardPalette(els.cardLeft, state.leftColor || "#4F4B88");
+    setCardPalette(els.cardRight, state.rightColor || "#A23368");
+
+    els.metricCn1.textContent = els.metricCn2.textContent = state.metricLabel || "身价";
+    els.metricEn1.textContent = els.metricEn2.textContent = state.metricEn || "Net Worth";
+    els.prefix1.textContent = els.prefix2.textContent = state.prefix || "$";
+    els.unit1.textContent = els.unit2.textContent = state.unit || "亿";
+    els.num1.textContent = state.rightVal;
+    els.num2.textContent = state.leftVal;
+  }
+
+  function renderNumberReveal(qEl, numEl, pReveal) {
+    const pOut = easeOutCubic(clamp01(pReveal * 1.65));
+    const pIn  = easeOutBack(clamp01((pReveal - 0.16) / 0.84));
+    const qOp  = Math.max(0, 1 - pOut * 1.25);
+    const qY   = -48 * pOut;
+    const nOp  = clamp01((pReveal - 0.14) * 3.5);
+    const nSc  = 0.62 + 0.38 * pIn;
+    const nY   = (1 - clamp01(pIn)) * 34;
+
+    qEl.style.opacity = qOp.toFixed(3);
+    qEl.style.transform = `translate(-50%, calc(-50% + ${qY.toFixed(1)}px)) scale(${(1 - 0.18 * pOut).toFixed(3)})`;
+    numEl.style.opacity = nOp.toFixed(3);
+    numEl.style.transform = `translate(-50%, calc(-50% + ${nY.toFixed(1)}px)) scale(${nSc.toFixed(4)})`;
+  }
+
+  function renderAt(tSec) {
+    const t = Math.max(0, Math.min(DURATION, tSec));
+    state.t = t;
+
+    if (state.mode === "shoulder_cards") {
+      // 模式 2：复刻原片 00:29.8 之后主讲人双肩身后 3D 彩色竖卡轻叠加
+      const pIn = easeOutCubic(t / 0.55);
+      const breath = Math.sin(t * 1.5) * 6;
+      const lx = -132 + (1 - pIn) * -120;
+      const rx = 132 + (1 - pIn) * 120;
+      els.cardLeft.style.opacity = pIn.toFixed(3);
+      els.cardLeft.style.transform = `translate3d(${lx.toFixed(1)}px, ${(96 + breath).toFixed(1)}px, 0) scale(0.76) rotateY(14deg)`;
+      els.cardRight.style.opacity = pIn.toFixed(3);
+      els.cardRight.style.transform = `translate3d(${rx.toFixed(1)}px, ${(96 - breath).toFixed(1)}px, 0) scale(0.76) rotateY(-14deg)`;
+      els.revealLeft.style.opacity = "0";
+      els.revealRight.style.opacity = "0";
+      els.subPreview.textContent = "当时就有传闻说，签了一份超过 40 页的协议";
+      return;
+    }
+
+    // 模式 1（默认 1:1 复刻 M15）：
+    // 0.00–0.58s: 双卡从左右两侧对向滑入并列居中
+    const pEnter = easeOutCubic(t / 0.58);
+    // 1.50–2.08s: 左卡滑出左侧，右卡留在右侧，左侧浮现圆窗 + 身价 + $ ??? 亿
+    const pLeftOut = easeInOutCubic((t - 1.50) / 0.58);
+    // 2.02–2.48s: 左侧揭晓面板（配右卡）淡入轻弹
+    const pRev1In = easeOutCubic((t - 1.98) / 0.44);
+    // 3.35–3.88s: 右卡数值从 ??? 弹跳揭晓（如 $20 亿）
+    const pVal1 = clamp01((t - 3.35) / 0.52);
+    // 4.65–5.28s: 整屏平滑推镜对调——右卡向右滑出、左卡从左滑回，右侧揭晓面板接管
+    const pSwap = easeInOutCubic((t - 4.65) / 0.62);
+    // 5.10–5.54s: 右侧揭晓面板（配左卡）淡入
+    const pRev2In = easeOutCubic((t - 5.05) / 0.44);
+    // 6.10–6.62s: 左卡数值从 ??? 弹跳揭晓（如 $0.9 亿）
+    const pVal2 = clamp01((t - 6.10) / 0.52);
+
+    // 左卡轨迹：-560px -> 0 -> -620px (离场) -> 0 (对调回场)
+    const leftX = (1 - pEnter) * -560 - pLeftOut * 620 + pSwap * 620;
+    // 右卡轨迹：+560px -> 0 -> +620px (对调离场)
+    const rightX = (1 - pEnter) * 560 + pSwap * 620;
+
+    // 轻微景深呼吸（停留 >1.5s 防僵死）
+    const microFloat = Math.sin(t * 2.1) * 3.5;
+
+    els.cardLeft.style.opacity = clamp01(pEnter * 1.4).toFixed(3);
+    els.cardLeft.style.transform = `translate3d(${leftX.toFixed(1)}px, ${microFloat.toFixed(1)}px, 0)`;
+
+    els.cardRight.style.opacity = clamp01(pEnter * 1.4).toFixed(3);
+    els.cardRight.style.transform = `translate3d(${rightX.toFixed(1)}px, ${(-microFloat).toFixed(1)}px, 0)`;
+
+    // 左侧揭晓面板（展示右卡身价）：进场后随 pSwap 向右滑出淡隐
+    const rev1Op = pRev1In * (1 - clamp01(pSwap * 1.65));
+    const rev1X  = pSwap * 260;
+    const rev1Y  = (1 - pRev1In) * 32;
+    els.revealLeft.style.opacity = rev1Op.toFixed(3);
+    els.revealLeft.style.transform = `translate3d(${rev1X.toFixed(1)}px, ${rev1Y.toFixed(1)}px, 0)`;
+    renderNumberReveal(els.q1, els.num1, pVal1);
+
+    // 右侧揭晓面板（展示左卡身价）：随 pSwap 从左侧推入到位
+    const rev2Op = pRev2In;
+    const rev2X  = (1 - pRev2In) * -90;
+    const rev2Y  = (1 - pRev2In) * 24;
+    els.revealRight.style.opacity = rev2Op.toFixed(3);
+    els.revealRight.style.transform = `translate3d(${rev2X.toFixed(1)}px, ${rev2Y.toFixed(1)}px, 0)`;
+    renderNumberReveal(els.q2, els.num2, pVal2);
+
+    // 同步示例字幕
+    if (t < 1.15) els.subPreview.textContent = `但他俩的${state.metricLabel}`;
+    else if (t < 2.05) els.subPreview.textContent = "可不是一个级别";
+    else if (t < 3.35) els.subPreview.textContent = `${state.rightName} 保守估计也有`;
+    else if (t < 4.65) els.subPreview.textContent = `超过 ${state.rightVal}${state.unit}`;
+    else if (t < 6.05) els.subPreview.textContent = `那 ${state.leftName} 呢`;
+    else els.subPreview.textContent = `大概是 ${state.leftVal}${state.unit}，差距悬殊`;
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) { window.addEventListener("resize", fit); fit(); }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+  if (qs.has("mode")) state.mode = qs.get("mode");
+  applyConfig();
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); } else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = (now - lastTs) / 1000; lastTs = now;
+    if (state.playing) {
+      let next = state.t + dt; if (next > DURATION) next = 0;
+      renderAt(next);
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "timeUpdate", t: state.t, duration: DURATION }, "*");
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") { Object.assign(state, msg.params || {}); applyConfig(); renderAt(state.t); }
+    else if (msg.type === "seek") { state.playing = false; renderAt(Number(msg.t) || 0); }
+    else if (msg.type === "setPlaying") { state.playing = !!msg.playing; lastTs = performance.now(); }
+    else if (msg.type === "replay") { state.playing = true; state.t = 0; lastTs = performance.now(); renderAt(0); }
+  });
+
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-D1", duration: DURATION };
+})();
+</script>
+</body>
+</html>

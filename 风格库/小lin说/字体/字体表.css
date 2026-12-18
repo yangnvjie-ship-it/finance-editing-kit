@@ -1,0 +1,69 @@
+/* ==========================================================================
+ * 小Lin说风格库 · 统一免费可商用字体表（v1.0）
+ * 位置：风格库/小lin说/字体/字体表.css
+ * 说明：全部为本地离线免费可商用字体（OFL / 免费商用授权），零外部网络依赖。
+ * ========================================================================== */
+
+/* 1. 字体圈欣意冠黑体 Regular —— 正文字幕铁律 & 锐角斜切标题 */
+@font-face {
+  font-family: "XLGuanHei";
+  src: url("./XinYiGuanHei-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 2. 思源黑体 Noto Sans SC Variable (100–900) —— 真正支持 900 Heavy 特粗黑体（钱/权巨字、粗标题、清晰正文） */
+@font-face {
+  font-family: "XLNotoSans";
+  src: url("./NotoSansSC-Variable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 3. 思源宋体 Noto Serif SC Variable (200–900) —— 正式政策、3D 厚重古铜雕琢字、经典引文 */
+@font-face {
+  font-family: "XLNotoSerif";
+  src: url("./NotoSerifSC-Variable.ttf") format("truetype");
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 4. 站酷庆科黄油体 —— 瘦高现代几何黑体（1:1 对标婚前协议「落日条款」类瘦高几何感标题与条款正文） */
+@font-face {
+  font-family: "XLTallGeo";
+  src: url("./ZCOOLQingKeHuangYou-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 5. Oswald Variable (200–700) —— 粗窄几何大数字（1:1 对标 $400M / $20M+ / 数据柱巨数） */
+@font-face {
+  font-family: "XLOswald";
+  src: url("./Oswald-Variable.ttf") format("truetype");
+  font-weight: 200 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 6. Barlow Condensed Bold —— 机械翻牌器等宽窄体数字（1:1 对标免税 3D 翻牌算账） */
+@font-face {
+  font-family: "XLFlipNum";
+  src: url("./BarlowCondensed-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --xl-font-sub: "XLGuanHei", "XLNotoSans", sans-serif;
+  --xl-font-sans: "XLNotoSans", "PingFang SC", sans-serif;
+  --xl-font-heavy: "XLNotoSans", sans-serif;
+  --xl-font-serif: "XLNotoSerif", "Songti SC", serif;
+  --xl-font-tall: "XLTallGeo", "XLNotoSans", sans-serif;
+  --xl-font-num: "XLOswald", "XLFlipNum", sans-serif;
+  --xl-font-flip: "XLFlipNum", "XLOswald", sans-serif;
+}

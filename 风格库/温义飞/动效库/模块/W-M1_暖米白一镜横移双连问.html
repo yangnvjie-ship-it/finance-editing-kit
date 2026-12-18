@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>W-M1 暖米白一镜横移双连问（温义飞开头）</title>
+<link rel="stylesheet" href="../../皮肤基线.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #141210; overflow: hidden; }
+  .viewport-shell { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage {
+    width: 1080px; height: 1920px;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate;
+    transform-origin: center center;
+    color: var(--wyf-paper-ink);
+    font-family: var(--wyf-font-serif);
+  }
+  /* 宽幅横向画卷容器：2160px 宽，单镜头丝滑右移 0 硬切 */
+  .pan-world {
+    position: absolute; left: 0; top: 0;
+    width: 2160px; height: 1920px;
+    will-change: transform;
+  }
+  .scene-panel {
+    position: absolute; top: 0; width: 1080px; height: 1920px;
+  }
+  .scene-1 { left: 0; }
+  .scene-2 { left: 1080px; }
+
+  /* 远景虚化城市剪影（视差层） */
+  .skyline {
+    position: absolute; left: 0; top: 760px; width: 2400px; height: 640px;
+    opacity: 0.16; filter: blur(4px); pointer-events: none;
+  }
+
+  /* 场景一：双连问第一问 */
+  .q-giant {
+    position: absolute; right: 120px; top: 510px;
+    font: 900 540px/0.9 var(--wyf-font-serif);
+    color: rgba(150, 134, 108, 0.24);
+    pointer-events: none;
+  }
+  .s1-kicker {
+    position: absolute; left: 120px; right: 120px; top: 310px;
+    text-align: center;
+    font: 700 54px/1.2 var(--wyf-font-serif);
+    letter-spacing: 6px;
+    color: #2B2723;
+  }
+  .s1-headline {
+    position: absolute; left: 120px; right: 120px; top: 405px;
+    text-align: center;
+    font: 900 106px/1.15 var(--wyf-font-serif);
+    letter-spacing: 4px;
+    color: #1A1715;
+  }
+  .s1-em {
+    display: inline-block;
+    color: var(--wyf-accent, #9F2622);
+    font-size: 138px;
+    margin-left: 8px;
+    text-shadow: 0 10px 26px rgba(159, 38, 34, 0.2);
+  }
+
+  /* 场景一底部数据焦虑卡（替代纯色块，保持社论质感） */
+  .s1-card {
+    position: absolute; left: 160px; right: 160px; top: 820px;
+    background: linear-gradient(180deg, rgba(255,252,246,0.92), rgba(242,235,222,0.96));
+    border: 2px solid rgba(27,25,23,0.14);
+    border-top: 6px solid var(--wyf-accent, #9F2622);
+    border-radius: 14px;
+    padding: 46px 52px;
+    box-shadow: 0 28px 60px rgba(45, 36, 22, 0.14);
+  }
+  .s1-card-tag {
+    font: 700 26px/1 var(--wyf-font-sans);
+    letter-spacing: 3px;
+    color: var(--wyf-accent, #9F2622);
+    margin-bottom: 18px;
+  }
+  .s1-card-metric {
+    display: flex; align-items: baseline; justify-content: space-between;
+    border-bottom: 1px dashed rgba(27,25,23,0.18);
+    padding-bottom: 24px; margin-bottom: 24px;
+  }
+  .s1-card-metric .num {
+    font: 700 104px/1 var(--wyf-font-num);
+    color: #1A1715;
+  }
+  .s1-card-metric .delta {
+    font: 700 38px/1 var(--wyf-font-sans);
+    color: var(--wyf-accent, #9F2622);
+    background: rgba(159, 38, 34, 0.1);
+    padding: 10px 20px; border-radius: 8px;
+  }
+  .s1-card-note {
+    font: 500 34px/1.45 var(--wyf-font-sans);
+    color: #4A443D;
+  }
+
+  /* 场景二：双连问第二问 + 阶梯下跌柱图 */
+  .s2-kicker {
+    position: absolute; left: 120px; right: 120px; top: 310px;
+    text-align: center;
+    font: 700 54px/1.2 var(--wyf-font-serif);
+    letter-spacing: 6px;
+    color: #2B2723;
+  }
+  .s2-headline {
+    position: absolute; left: 120px; right: 120px; top: 405px;
+    text-align: center;
+    font: 900 108px/1.15 var(--wyf-font-serif);
+    color: #1A1715;
+  }
+  .s2-headline .red { color: var(--wyf-accent, #9F2622); font-size: 132px; }
+
+  .chart-frame {
+    position: absolute; left: 140px; right: 140px; top: 760px; height: 540px;
+    background: rgba(255,252,246,0.88);
+    border: 2px solid rgba(27,25,23,0.12);
+    border-radius: 16px;
+    padding: 44px 54px 54px;
+    box-shadow: 0 28px 60px rgba(45, 36, 22, 0.12);
+    display: flex; flex-direction: column; justify-content: flex-end;
+  }
+  .chart-bars {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 28px;
+    align-items: end; height: 350px;
+    border-bottom: 3px solid #2B2723;
+    padding-bottom: 2px;
+  }
+  .bar-wrap { display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+  .bar-fill {
+    width: 100%; border-radius: 6px 6px 0 0;
+    background: linear-gradient(180deg, #5A3A28 0%, #2F1E16 100%);
+    transform-origin: bottom center;
+  }
+  .bar-fill.last {
+    background: linear-gradient(180deg, #C93A32 0%, #8C1D18 100%);
+  }
+  .bar-label {
+    margin-top: 16px;
+    font: 700 28px/1 var(--wyf-font-num);
+    color: #554D44;
+  }
+  .trend-arrow {
+    position: absolute; right: 56px; top: 44px;
+    font: 700 32px/1 var(--wyf-font-sans);
+    color: var(--wyf-accent, #9F2622);
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* 暗底过渡条保护暖米白上的纯白字幕 */
+  .sub-scrim {
+    position: absolute; left: 0; right: 0; top: 1380px; height: 220px;
+    background: linear-gradient(180deg, transparent, rgba(20,17,14,0.68) 45%, rgba(20,17,14,0.82) 100%);
+    pointer-events: none; z-index: 55;
+  }
+  .stage.is-chatcut .wyf-sub-preview,
+  .stage.is-chatcut .sub-scrim { display: none; }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage wyf-paper-grid" id="stage">
+    <div class="pan-world" id="panWorld">
+      <!-- 视差城市剪影 -->
+      <svg class="skyline" id="skyline" viewBox="0 0 2400 640" preserveAspectRatio="none">
+        <path d="M0,640 L0,420 L90,420 L90,260 L190,260 L190,380 L280,380 L280,170 L410,170 L410,330 L520,330 L520,210 L660,210 L660,400 L820,400 L820,140 L970,140 L970,350 L1140,350 L1140,220 L1280,220 L1280,390 L1450,390 L1450,190 L1620,190 L1620,340 L1790,340 L1790,150 L1960,150 L1960,360 L2140,360 L2140,250 L2400,250 L2400,640 Z" fill="#5D5346"/>
+      </svg>
+
+      <!-- 第一屏：痛点第一问 -->
+      <div class="scene-panel scene-1">
+        <div class="q-giant" id="qGiant">?</div>
+        <div class="s1-kicker" id="s1Kicker">为什么现在</div>
+        <div class="s1-headline" id="s1Headline"><span id="s1Prefix">钱越来越</span><span class="s1-em" id="s1Em">难赚</span></div>
+        <div class="s1-card" id="s1Card">
+          <div class="s1-card-tag" id="s1Tag">体感痛点 · 行业现实</div>
+          <div class="s1-card-metric">
+            <span class="num" id="s1Metric">毛利压缩</span>
+            <span class="delta" id="s1Delta">价格战加剧 ↓</span>
+          </div>
+          <div class="s1-card-note" id="s1Note">同样的精力与成本，回报却肉眼可见地变薄</div>
+        </div>
+      </div>
+
+      <!-- 第二屏：右移承接第二问 + 下跌柱图 -->
+      <div class="scene-panel scene-2">
+        <div class="s2-kicker" id="s2Kicker">各行各业</div>
+        <div class="s2-headline"><span class="red" id="s2Em">利润</span><span id="s2Suffix">越来越低</span></div>
+        <div class="chart-frame" id="chartFrame">
+          <div class="trend-arrow" id="trendArrow">↘ 行业利润持续探底</div>
+          <div class="chart-bars" id="chartBars"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub-scrim"></div>
+    <div class="wyf-sub-preview" id="subPreview">为什么现在钱越来越难赚</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (isChatCut ? root.querySelector("#stage") : document.getElementById("stage"));
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  /*__PARAMS_START__*/
+  const PARAMS = {
+    accent: "#9F2622",
+    s1Kicker: "为什么现在",
+    s1Prefix: "钱越来越",
+    s1Em: "难赚",
+    s1Tag: "体感痛点 · 行业现实",
+    s1Metric: "毛利压缩",
+    s1Delta: "价格战加剧 ↓",
+    s1Note: "同样的精力与成本，回报却肉眼可见地变薄",
+    s2Kicker: "各行各业",
+    s2Em: "利润",
+    s2Suffix: "越来越低",
+    trendLabel: "↘ 行业利润持续探底",
+    bars: [
+      { label: "2020", h: 92 },
+      { label: "2021", h: 76 },
+      { label: "2022", h: 58 },
+      { label: "2023", h: 40 },
+      { label: "2024", h: 22 }
+    ],
+    subs: [
+      [0, 1.3, "为什么现在"],
+      [1.3, 2.55, "大家的钱越来越难赚"],
+      [2.55, 4.8, "各行各业的利润越来越低"]
+    ]
+  };
+  /*__PARAMS_END__*/
+
+  const DURATION = 4.8;
+  const state = { ...PARAMS, t: 0, playing: true };
+  const $ = id => (isChatCut ? root.querySelector("#" + id) : document.getElementById(id));
+
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const easeOutCubic = x => 1 - Math.pow(1 - clamp01(x), 3);
+  const easeInOutCubic = x => { const t = clamp01(x); return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2; };
+  const easeOutBack = x => { const t = clamp01(x), c1 = 1.70158, c3 = c1 + 1; return 1 + c3*Math.pow(t-1,3) + c1*Math.pow(t-1,2); };
+
+  function applyConfig() {
+    stage.style.setProperty("--wyf-accent", state.accent);
+    $("s1Kicker").textContent = state.s1Kicker;
+    $("s1Prefix").textContent = state.s1Prefix;
+    $("s1Em").textContent = state.s1Em;
+    $("s1Tag").textContent = state.s1Tag;
+    $("s1Metric").textContent = state.s1Metric;
+    $("s1Delta").textContent = state.s1Delta;
+    $("s1Note").textContent = state.s1Note;
+    $("s2Kicker").textContent = state.s2Kicker;
+    $("s2Em").textContent = state.s2Em;
+    $("s2Suffix").textContent = state.s2Suffix;
+    $("trendArrow").textContent = state.trendLabel;
+    $("chartBars").innerHTML = state.bars.map((b, i) => `
+      <div class="bar-wrap">
+        <div class="bar-fill ${i === state.bars.length - 1 ? "last" : ""}" data-h="${b.h}" style="height:${b.h}%;"></div>
+        <div class="bar-label">${b.label}</div>
+      </div>
+    `).join("");
+  }
+
+  function renderAt(tSec) {
+    const t = Math.max(0, Math.min(DURATION, tSec));
+    state.t = t;
+
+    // 0.0 - 0.55s: 第一屏主标入场
+    const p1 = easeOutCubic(t / 0.55);
+    $("s1Kicker").style.opacity = p1.toFixed(3);
+    $("s1Kicker").style.transform = `translateY(${((1 - p1) * 34).toFixed(1)}px)`;
+
+    // 0.7 - 1.35s: 钱越来越 + 卡片
+    const pPrefix = easeOutCubic((t - 0.55) / 0.5);
+    $("s1Headline").style.opacity = pPrefix.toFixed(3);
+    const pEm = easeOutBack((t - 1.15) / 0.45);
+    $("s1Em").style.opacity = clamp01((t - 1.1) / 0.25).toFixed(3);
+    $("s1Em").style.transform = `scale(${(0.65 + 0.35 * pEm).toFixed(4)})`;
+
+    const pQ = easeOutCubic((t - 1.2) / 0.55);
+    $("qGiant").style.opacity = (0.24 * pQ).toFixed(3);
+    $("qGiant").style.transform = `translateY(${((1 - pQ) * 40).toFixed(1)}px)`;
+
+    const pCard = easeOutCubic((t - 0.8) / 0.55);
+    $("s1Card").style.opacity = pCard.toFixed(3);
+    $("s1Card").style.transform = `translateY(${((1 - pCard) * 48).toFixed(1)}px)`;
+
+    // 2.25 - 3.05s: 一镜到底丝滑右移到第二屏（0 硬切！）
+    const pPan = easeInOutCubic((t - 2.25) / 0.8);
+    $("panWorld").style.transform = `translateX(${(-1080 * pPan).toFixed(1)}px)`;
+    $("skyline").style.transform = `translateX(${(260 * pPan).toFixed(1)}px)`;
+
+    // 2.9 - 4.2s: 第二屏柱状图依次升起并凸显下跌趋势
+    const fills = $("chartBars").querySelectorAll(".bar-fill");
+    fills.forEach((el, idx) => {
+      const bp = easeOutCubic((t - (2.95 + idx * 0.14)) / 0.42);
+      el.style.transform = `scaleY(${bp.toFixed(4)})`;
+      el.style.opacity = clamp01(bp * 1.4).toFixed(3);
+    });
+    const pTrend = easeOutCubic((t - 3.5) / 0.45);
+    $("trendArrow").style.opacity = pTrend.toFixed(3);
+    $("trendArrow").style.transform = `translateX(${((1 - pTrend) * -28).toFixed(1)}px)`;
+
+    let sub = "";
+    for (const [a, b, txt] of state.subs) { if (t >= a && t <= b) { sub = txt; break; } }
+    $("subPreview").textContent = sub;
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) { window.addEventListener("resize", fit); fit(); }
+
+  applyConfig();
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); } else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = (now - lastTs) / 1000; lastTs = now;
+    if (state.playing) {
+      let next = state.t + dt; if (next > DURATION) next = 0;
+      renderAt(next);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "W-M1", duration: DURATION };
+})();
+</script>
+</body>
+</html>

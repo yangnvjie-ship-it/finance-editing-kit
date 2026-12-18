@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-E2 前景抠像身后大图标 & 筹码堆叠转向（1:1 复刻 M07 / M12）</title>
+<link rel="stylesheet" href="../../皮肤基线.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #07090d; overflow: hidden;
+  }
+  .viewport-shell {
+    position: relative; width: 100vw; height: 100vh; overflow: hidden;
+  }
+  .stage {
+    width: 1080px; height: 1920px;
+    flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate;
+    transform-origin: center center;
+    background: transparent;
+    font-family: "PingFang SC", sans-serif;
+  }
+  .stage.is-preview { background: #0d1117; }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.75);
+    pointer-events: none; z-index: 90; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  .bg-media {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: 50% 45%;
+    z-index: 0;
+  }
+  .bg-darken {
+    position: absolute; inset: 0; background: #000000;
+    opacity: 0; pointer-events: none; z-index: 2;
+  }
+  /* 发丝级真人前景抠像层（与 bg-media 严丝合缝同帧同裁切！） */
+  .fg-person {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; object-position: 50% 45%;
+    pointer-events: none; z-index: 16;
+  }
+  .stage.is-chatcut .bg-media,
+  .stage.is-chatcut .bg-darken,
+  .stage.is-chatcut .fg-person,
+  .stage.is-chatcut .sub-preview { display: none !important; }
+
+  /* =====================================================================
+   * 模式 1：1:1 复刻 M07 红果人物前景抠像 + 身后巨大超椭圆图标平滑升起
+   * ===================================================================== */
+  .behind-squircle {
+    position: absolute;
+    left: 50%; top: 440px;
+    width: 820px; height: 820px;
+    margin-left: -410px;
+    border-radius: 196px;
+    background: linear-gradient(40deg, #B82914 0%, #D9572B 36%, #5ED48D 82%, #3CD184 100%);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.56), inset 0 2px 16px rgba(255,255,255,0.28);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 8; /* 严格在 bg-media(0) 之上，fg-person(16) 之下！ */
+    transform-origin: center center;
+  }
+  .squircle-symbol {
+    width: 560px; height: 560px;
+    transform: translateX(28px);
+    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.14));
+  }
+
+  /* =====================================================================
+   * 模式 2：1:1 复刻 M12 球星肩旁白描边筹码堆叠 + 抛物线箭头转向
+   * ===================================================================== */
+  .m12-layer {
+    position: absolute; inset: 0; z-index: 22;
+    pointer-events: none; display: none;
+  }
+  /* 通用 6px 白描边贴纸质感（1:1 复刻 M12） */
+  .white-sticker {
+    filter:
+      drop-shadow(0 0 2px #FFFFFF)
+      drop-shadow(4px 0 0 #FFFFFF)
+      drop-shadow(-4px 0 0 #FFFFFF)
+      drop-shadow(0 4px 0 #FFFFFF)
+      drop-shadow(0 -4px 0 #FFFFFF)
+      drop-shadow(3px 3px 0 #FFFFFF)
+      drop-shadow(-3px -3px 0 #FFFFFF)
+      drop-shadow(3px -3px 0 #FFFFFF)
+      drop-shadow(-3px 3px 0 #FFFFFF)
+      drop-shadow(0 14px 20px rgba(0, 0, 0, 0.45));
+  }
+
+  .offer-left {
+    position: absolute; left: 124px; top: 1096px;
+    width: 390px;
+    transform-origin: left center;
+  }
+  .badge-round {
+    width: 214px; height: 214px; border-radius: 50%;
+    border: 5px solid #FFFFFF;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    box-shadow: 0 14px 26px rgba(0, 0, 0, 0.48), inset 0 10px 24px rgba(255,255,255,0.28);
+  }
+  .badge-round--green {
+    background: radial-gradient(circle at 35% 30%, #44B864, #147032 72%, #0B4D20 100%);
+  }
+  .badge-round--dark {
+    background: radial-gradient(circle at 35% 30%, #2C3038, #111318 76%, #050608 100%);
+  }
+  .badge-title {
+    font: 400 46px/1.1 "XLGuanHei", var(--xl-font-sub); color: #FFFFFF; letter-spacing: 2px;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.45);
+  }
+  .badge-sub {
+    margin-top: 6px; font: 700 18px/1 "Helvetica Neue", sans-serif;
+    color: rgba(255,255,255,0.85); letter-spacing: 1.5px;
+  }
+
+  /* 3D 立体绿色钞票叠 */
+  .cash-stack {
+    position: absolute; left: 146px; top: 36px; width: 224px; height: 210px;
+    filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.42));
+  }
+
+  /* 1:1 复刻 M12 巨大 3D 拉丝银金属数字 ($400M / $20M+) */
+  .silver-num {
+    margin-top: 12px;
+    font: 700 132px/0.98 var(--xl-font-num);
+    letter-spacing: 1px;
+    background: linear-gradient(180deg, #FFFFFF 6%, #DCE2EC 38%, #8F99A8 68%, #F4F7FC 96%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 0 rgba(34, 40, 50, 0.85)) drop-shadow(0 12px 18px rgba(0, 0, 0, 0.55));
+    white-space: nowrap;
+  }
+  .silver-num--sm { font-size: 92px; margin-top: 6px; }
+
+  /* 右侧目标人物/实体贴纸（带白描边，会随第二幕横移居中，稳落胸前不挡脸） */
+  .target-sticker {
+    position: absolute; left: 660px; top: 1118px;
+    width: 226px; height: 226px;
+    transform-origin: center center;
+  }
+  .target-sticker img {
+    width: 100%; height: 100%; object-fit: contain;
+  }
+
+  /* 转向抛物线白色箭头（1:1 复刻 M12） */
+  .turn-arrow-svg {
+    position: absolute; left: 460px; top: 1022px; width: 320px; height: 150px;
+    pointer-events: none;
+  }
+
+  /* 右侧新选项（迈阿密国际 / 选项 B） */
+  .offer-right {
+    position: absolute; right: 118px; top: 1106px;
+    display: flex; flex-direction: column; align-items: center;
+    transform-origin: center center;
+  }
+
+  /* 模式 3：纯净 B-roll + 右上正圆小窗 */
+  .pip-round {
+    position: absolute; top: 256px; right: 124px;
+    width: 300px; height: 300px; border-radius: 50%; overflow: hidden;
+    border: 4px solid rgba(255, 243, 206, 0.94);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.56);
+    z-index: 35; display: none;
+  }
+  .pip-round img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 34%; }
+
+  .sub-preview {
+    position: absolute; left: 50%; top: 1432px; transform: translateX(-50%);
+    max-width: 840px; white-space: nowrap; text-align: center;
+    font: 400 54px/1.18 "XLGuanHei", "PingFang SC", sans-serif; color: #FFFFFF;
+    letter-spacing: 1px;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.88), 0 2px 18px rgba(0,0,0,0.58);
+    z-index: 40;
+  }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage is-preview" id="stage">
+    <img class="bg-media" id="bgMedia" src="../../../../稳就业工程/动效_v2/01-03_破冰开场/assets/koubo_01.jpg" alt="底图" />
+    <div class="bg-darken" id="bgDarken"></div>
+
+    <!-- 模式 1：身后巨大超椭圆图标（z-index:8，严格在前景人物之下） -->
+    <div class="behind-squircle" id="behindSquircle">
+      <svg class="squircle-symbol" viewBox="0 0 200 200">
+        <path d="M56 36 C56 16 78 6 96 16 L168 62 C188 74 188 104 168 118 L96 168 C78 180 56 168 56 146 Z" fill="#F2F4F7"/>
+      </svg>
+    </div>
+
+    <!-- 真人前景抠像层（独立预览时按需替换为本期主讲人前景抠像 PNG，ChatCut 态自动隐藏） -->
+    <img class="fg-person" id="fgPerson" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="前景人物抠像占位" />
+
+    <!-- 模式 2：1:1 复刻 M12 肩旁白描边筹码堆叠 + 抛物线箭头转向 -->
+    <div class="m12-layer" id="m12Layer">
+      <!-- 左侧筹码组 -->
+      <div class="offer-left" id="offerLeft">
+        <div class="badge-round badge-round--green" id="leftBadge">
+          <div class="badge-title" id="leftTitle">高薪方</div>
+          <div class="badge-sub" id="leftSub">OFFER A</div>
+        </div>
+        <!-- 立体 3D 绿色钞票堆 SVG -->
+        <svg class="cash-stack" id="cashStack" viewBox="0 0 220 200">
+          <g id="billDraw">
+            <!-- 用等距立体绘制 6 叠精致立体美钞 -->
+            <g transform="translate(80,20)">
+              <polygon points="0,24 44,4 86,22 42,42" fill="#23B258" stroke="#0F6930" stroke-width="2"/>
+              <polygon points="0,24 42,42 42,96 0,78" fill="#178740" stroke="#0F6930" stroke-width="2"/>
+              <polygon points="42,42 86,22 86,76 42,96" fill="#116932" stroke="#0F6930" stroke-width="2"/>
+              <polygon points="18,16 62,34 62,88 18,70" fill="#A6F2C2" opacity="0.55"/>
+            </g>
+            <g transform="translate(18,76)">
+              <polygon points="0,24 44,4 86,22 42,42" fill="#27C262" stroke="#0F6930" stroke-width="2"/>
+              <polygon points="0,24 42,42 42,88 0,70" fill="#199347" stroke="#0F6930" stroke-width="2"/>
+              <polygon points="42,42 86,22 86,68 42,88" fill="#127337" stroke="#0F6930" stroke-width="2"/>
+              <circle cx="43" cy="23" r="9" fill="#C4F7D5"/>
+            </g>
+            <g transform="translate(120,86)">
+              <polygon points="0,24 44,4 86,22 42,42" fill="#29C766" stroke="#0F6930" stroke-width="2"/>
+              <polygon points="0,24 42,42 42,74 0,56" fill="#199347" stroke="#0F6930" stroke-width="2"/>
+              <polygon points="42,42 86,22 86,54 42,74" fill="#127337" stroke="#0F6930" stroke-width="2"/>
+              <circle cx="43" cy="23" r="9" fill="#C4F7D5"/>
+            </g>
+            <g transform="translate(72,108)">
+              <polygon points="0,24 44,4 86,22 42,42" fill="#2FD46E" stroke="#0F6930" stroke-width="2"/>
+              <polygon points="0,24 42,42 42,68 0,50" fill="#1B9E4D" stroke="#0F6930" stroke-width="2"/>
+              <polygon points="42,42 86,22 86,48 42,68" fill="#137D3C" stroke="#0F6930" stroke-width="2"/>
+              <circle cx="43" cy="23" r="9" fill="#D5FCE2"/>
+            </g>
+          </g>
+        </svg>
+        <div class="silver-num" id="leftNum">$400M</div>
+      </div>
+
+      <!-- 中右目标贴纸（白描边，会随第二幕横移居中） -->
+      <div class="target-sticker white-sticker" id="targetSticker">
+        <img src="../../../../稳就业工程/动效_v2/01-03_破冰开场/assets/sticker_合同订单夹.png" alt="核心目标贴纸" />
+      </div>
+
+      <!-- 白色抛物线转向箭头 -->
+      <svg class="turn-arrow-svg" viewBox="0 0 320 150" fill="none">
+        <path id="turnArc" d="M26 112 Q164 8 274 68" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-dasharray="310" stroke-dashoffset="310"/>
+        <path id="turnHead" d="M250 48 L278 70 L248 84" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
+      </svg>
+
+      <!-- 右侧新选项组 -->
+      <div class="offer-right" id="offerRight">
+        <div class="badge-round badge-round--dark">
+          <div class="badge-title" id="rightTitle">新平台</div>
+          <div class="badge-sub" id="rightSub">OFFER B</div>
+        </div>
+        <div class="silver-num silver-num--sm" id="rightNum">$20M+</div>
+      </div>
+    </div>
+
+    <!-- 模式 3：纯净 B-roll + 右上正圆小窗 -->
+    <div class="pip-round" id="pipRound">
+      <img src="../../../../稳就业工程/动效_v2/01-03_破冰开场/assets/pip_03.jpg" alt="右上正圆小窗" />
+    </div>
+
+    <div class="safe-guide"></div>
+    <div class="sub-preview" id="subPreview">现在已经是一个国民级别的应用了</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById ? root.getElementById("stage") : null) || document.getElementById("stage");
+  if (!stage) return;
+  if (isChatCut) {
+    stage.classList.remove("is-preview");
+    stage.classList.add("is-chatcut");
+  }
+
+  const DURATION = 6.2;
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/
+{
+  "mode": "m07_behind",
+  "leftTitle": "沙特方",
+  "leftSub": "SAUDI OFFER",
+  "leftNum": "$400M",
+  "rightTitle": "迈阿密",
+  "rightSub": "INTER MIAMI",
+  "rightNum": "$20M+",
+  "accent": "#F4C95D",
+  "accent2": "#3CD184"
+}
+  /*__PARAMS_END__*/;
+  const state = Object.assign({}, DEFAULT_PARAMS, {
+    showSafe: false,
+    playing: true,
+    t: 0
+  });
+
+  const els = {
+    bgMedia: stage.querySelector("#bgMedia"),
+    bgDarken: stage.querySelector("#bgDarken"),
+    behindSquircle: stage.querySelector("#behindSquircle"),
+    fgPerson: stage.querySelector("#fgPerson"),
+    m12Layer: stage.querySelector("#m12Layer"),
+    offerLeft: stage.querySelector("#offerLeft"),
+    leftBadge: stage.querySelector("#leftBadge"),
+    cashStack: stage.querySelector("#cashStack"),
+    leftNum: stage.querySelector("#leftNum"),
+    targetSticker: stage.querySelector("#targetSticker"),
+    turnArc: stage.querySelector("#turnArc"),
+    turnHead: stage.querySelector("#turnHead"),
+    offerRight: stage.querySelector("#offerRight"),
+    leftTitle: stage.querySelector("#leftTitle"),
+    leftSub: stage.querySelector("#leftSub"),
+    rightTitle: stage.querySelector("#rightTitle"),
+    rightSub: stage.querySelector("#rightSub"),
+    rightNum: stage.querySelector("#rightNum"),
+    pipRound: stage.querySelector("#pipRound"),
+    subPreview: stage.querySelector("#subPreview")
+  };
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutCubic(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 3); }
+  function easeInOutCubic(x) { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  function easeOutBack(x) {
+    x = clamp01(x);
+    const c1 = 1.65, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  }
+
+  function applyConfig() {
+    stage.classList.toggle("show-safe", !!state.showSafe);
+    const m = state.mode;
+    els.behindSquircle.style.display = m === "m07_behind" ? "flex" : "none";
+    els.fgPerson.style.display = (!isChatCut && m === "m07_behind") ? "block" : "none";
+    els.m12Layer.style.display = m === "m12_chips" ? "block" : "none";
+    els.pipRound.style.display = m === "broll_pip" ? "block" : "none";
+
+    if (!isChatCut) {
+      els.bgMedia.src = m === "broll_pip"
+        ? "../../../../稳就业工程/动效_v2/01-03_破冰开场/assets/broll_03.jpg"
+        : "../../../../稳就业工程/动效_v2/01-03_破冰开场/assets/koubo_01.jpg";
+    }
+    els.leftTitle.textContent = state.leftTitle;
+    els.leftSub.textContent = state.leftSub;
+    els.leftNum.textContent = state.leftNum;
+    els.rightTitle.textContent = state.rightTitle;
+    els.rightSub.textContent = state.rightSub;
+    els.rightNum.textContent = state.rightNum;
+  }
+
+  function renderAt(tSec) {
+    const t = Math.max(0, Math.min(DURATION, tSec));
+    state.t = t;
+
+    if (state.mode === "m07_behind") {
+      // 1:1 复刻 M07：背景柔和压暗 + 巨大超椭圆图标从人物正后方弹性升起放大 + 呼吸悬浮
+      const pGrow = easeOutBack((t - 0.35) / 0.65);
+      const op = easeOutCubic((t - 0.30) / 0.25);
+      const breathe = t > 1.0 ? 1 + Math.sin((t - 1.0) * 1.8) * 0.015 : 1;
+
+      els.bgDarken.style.opacity = (0.42 * easeOutCubic((t - 0.30) / 0.55)).toFixed(3);
+      els.behindSquircle.style.opacity = op.toFixed(3);
+      els.behindSquircle.style.transform = `scale(${((0.20 + 0.80 * pGrow) * breathe).toFixed(4)})`;
+
+      els.subPreview.textContent = t < 0.8 ? "朋友们" : "现在已经是一个国民级别的应用了";
+    } else if (state.mode === "m12_chips") {
+      els.bgDarken.style.opacity = "0";
+      // 0.1s 左侧徽章弹入 -> 0.8s 右侧目标贴纸弹入 -> 1.8s 钞票堆+大金属数字炸出 -> 3.6s 空间横移+抛物线箭头转向右侧新选项
+      const pL = easeOutBack((t - 0.10) / 0.36);
+      const pTgt = easeOutBack((t - 0.80) / 0.36);
+      const pCash = easeOutBack((t - 1.75) / 0.40);
+      const pNum = easeOutBack((t - 1.95) / 0.38);
+      const pShift = easeInOutCubic((t - 3.55) / 0.65);
+      const pArc = easeOutCubic((t - 3.95) / 0.45);
+      const pR = easeOutBack((t - 4.25) / 0.40);
+
+      // 左侧筹码组在第二幕整体缩小左移微退暗
+      const leftScale = 1 - 0.24 * pShift;
+      const leftX = -18 * pShift;
+      els.offerLeft.style.opacity = easeOutCubic((t - 0.08) / 0.20).toFixed(3);
+      els.offerLeft.style.transform = `translateX(${leftX.toFixed(1)}px) scale(${leftScale.toFixed(4)})`;
+      els.offerLeft.style.filter = pShift > 0.1 ? `brightness(${(1 - 0.18 * pShift).toFixed(2)})` : "none";
+      els.leftBadge.style.transform = `scale(${(0.55 + 0.45 * pL).toFixed(4)})`;
+
+      els.cashStack.style.opacity = easeOutCubic((t - 1.72) / 0.20).toFixed(3);
+      els.cashStack.style.transform = `translateY(${((1 - pCash) * 48).toFixed(1)}px) scale(${(0.5 + 0.5 * pCash).toFixed(4)})`;
+
+      els.leftNum.style.opacity = easeOutCubic((t - 1.92) / 0.22).toFixed(3);
+      els.leftNum.style.transform = `translateY(${((1 - pNum) * 32).toFixed(1)}px) scale(${(0.75 + 0.25 * pNum).toFixed(4)})`;
+
+      // 核心贴纸从右侧(660)平滑横移居中(410)
+      const tgtX = -245 * pShift;
+      els.targetSticker.style.opacity = easeOutCubic((t - 0.78) / 0.20).toFixed(3);
+      els.targetSticker.style.transform = `translateX(${tgtX.toFixed(1)}px) scale(${(0.55 + 0.45 * pTgt).toFixed(4)})`;
+
+      // 抛物线箭头绘制
+      els.turnArc.setAttribute("stroke-dashoffset", ((1 - pArc) * 310).toFixed(1));
+      els.turnHead.setAttribute("opacity", pArc > 0.85 ? "1" : "0");
+
+      // 右侧新选项弹入
+      els.offerRight.style.opacity = easeOutCubic((t - 4.22) / 0.22).toFixed(3);
+      els.offerRight.style.transform = `scale(${(0.60 + 0.40 * pR).toFixed(4)}) translateY(${((1 - pR) * 28).toFixed(1)}px)`;
+
+      if (t < 1.75) els.subPreview.textContent = `其实${state.leftTitle}也开过天价条件`;
+      else if (t < 3.55) els.subPreview.textContent = `甚至直接开出了 ${state.leftNum} 的筹码`;
+      else els.subPreview.textContent = `可没想到转头接了${state.rightTitle}的 ${state.rightNum}`;
+    } else {
+      els.bgDarken.style.opacity = "0";
+      const p = easeOutBack((t - 0.12) / 0.40);
+      els.pipRound.style.opacity = easeOutCubic((t - 0.10) / 0.22).toFixed(3);
+      els.pipRound.style.transform = `scale(${(0.78 + 0.22 * p).toFixed(4)})`;
+      els.subPreview.textContent = "纯净实拍画面：小窗稳定陪伴、绝不压卡片";
+    }
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) {
+    window.addEventListener("resize", fit);
+    fit();
+  }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+  if (qs.has("mode")) state.mode = qs.get("mode");
+  applyConfig();
+  if (qs.has("t")) {
+    state.playing = false;
+    renderAt(Number(qs.get("t")) || 0);
+  } else {
+    renderAt(0);
+  }
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = (now - lastTs) / 1000;
+    lastTs = now;
+    if (state.playing) {
+      let next = state.t + dt;
+      if (next > DURATION) next = 0;
+      renderAt(next);
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "timeUpdate", t: state.t, duration: DURATION }, "*");
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") {
+      Object.assign(state, msg.params || {});
+      applyConfig();
+      renderAt(state.t);
+    } else if (msg.type === "seek") {
+      state.playing = false;
+      renderAt(Number(msg.t) || 0);
+    } else if (msg.type === "setPlaying") {
+      state.playing = !!msg.playing;
+      lastTs = performance.now();
+    } else if (msg.type === "replay") {
+      state.playing = true;
+      state.t = 0;
+      lastTs = performance.now();
+      renderAt(0);
+    }
+  });
+
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-E2", duration: DURATION };
+})();
+</script>
+</body>
+</html>

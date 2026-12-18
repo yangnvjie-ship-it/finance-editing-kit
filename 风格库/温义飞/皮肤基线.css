@@ -1,0 +1,73 @@
+/* 温义飞开头风格 · 皮肤基线 CSS (v1.0-opening)
+ * 共享工作区离线商用字体表，独立封装温义飞 4 套开头情绪底色与衬线排版变量
+ */
+@import url("../小lin说/字体/字体表.css");
+
+:root {
+  /* 字体体系：温义飞开头主打锋利衬线宋体 + 几何数字；正文字幕严格遵循 AGENTS.md 欣意冠黑体 */
+  --wyf-font-serif: "XLNotoSerif", "Songti SC", "Noto Serif SC", Georgia, serif;
+  --wyf-font-sans: "XLNotoSans", "PingFang SC", sans-serif;
+  --wyf-font-num: "XLOswald", "BarlowCondensed-Bold", Impact, sans-serif;
+  --wyf-font-sub: "XLGuanHei", "PingFang SC", sans-serif;
+
+  /* 四套情绪底色与强调色 */
+  --wyf-paper-bg: #EAE5DB;
+  --wyf-paper-ink: #1B1917;
+  --wyf-paper-red: #9F2622;
+  --wyf-paper-gold: #C29848;
+
+  --wyf-deep-blue: #081720;
+  --wyf-deep-blue-glow: rgba(38, 128, 168, 0.28);
+  --wyf-cyan: #5CE1E6;
+
+  --wyf-dark-teal: #091B1D;
+  --wyf-dark-teal-glow: rgba(45, 148, 152, 0.26);
+
+  --wyf-alert-bg: #120506;
+  --wyf-alert-glow: rgba(196, 36, 36, 0.36);
+  --wyf-alert-red: #D62B2B;
+}
+
+/* 通用十字校准点阵底纹（复刻《短剧变天》深蓝背景质感） */
+.wyf-cross-grid {
+  background-image:
+    radial-gradient(circle at 50% 42%, var(--wyf-deep-blue-glow), transparent 62%),
+    linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 72px 72px, 72px 72px;
+}
+
+/* 暖米白纸感微网格底纹（复刻《中国制造稀缺性》开头） */
+.wyf-paper-grid {
+  background-color: var(--wyf-paper-bg);
+  background-image:
+    radial-gradient(ellipse at 50% 35%, rgba(255,255,255,0.45), rgba(212,202,184,0.32) 100%),
+    linear-gradient(to right, rgba(27,25,23,0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(27,25,23,0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 64px 64px, 64px 64px;
+}
+
+/* 暗红警示径向光底纹（复刻《暖冬厄尔尼诺》开头） */
+.wyf-alert-grid {
+  background-color: var(--wyf-alert-bg);
+  background-image:
+    radial-gradient(circle at 50% 36%, var(--wyf-alert-glow), transparent 58%),
+    linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 72px 72px, 72px 72px;
+}
+
+/* 工作区铁律字幕预览条（x=108..972, y<=1536, 欣意冠黑体纯白+柔和深阴影） */
+.wyf-sub-preview {
+  position: absolute;
+  left: 108px;
+  right: 108px;
+  top: 1446px;
+  text-align: center;
+  font: 400 50px/1.25 var(--wyf-font-sub);
+  color: #FFFFFF;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.72), 0 1px 4px rgba(0, 0, 0, 0.85);
+  letter-spacing: 1px;
+  pointer-events: none;
+  z-index: 60;
+}

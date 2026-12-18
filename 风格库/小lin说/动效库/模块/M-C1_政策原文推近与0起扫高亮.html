@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-C1 原页推近 0% 起扫高亮 & 米白条款卡（1:1 复刻 M10 / S4）</title>
+<link rel="stylesheet" href="../../皮肤基线.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #07080a; overflow: hidden;
+  }
+  .viewport-shell {
+    position: relative; width: 100vw; height: 100vh; overflow: hidden;
+  }
+  .stage {
+    width: 1080px; height: 1920px;
+    flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate;
+    transform-origin: center center;
+    background: #1B1C1E;
+    color: #E2E4E8;
+    font-family: "PingFang SC", "Source Han Sans CN", sans-serif;
+  }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.75);
+    pointer-events: none; z-index: 90; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* =====================================================================
+   * 模式 1：1:1 复刻 M10 红果原页暗底推近 + 0% 起扫薄荷青亮条
+   * ===================================================================== */
+  .dark-article-scene {
+    position: absolute; inset: 0; overflow: hidden;
+    background:
+      radial-gradient(ellipse at 50% 45%, #232528 0%, #17181B 68%, #101113 100%);
+  }
+  /* 褶皱暗纸纹理 */
+  .paper-crease {
+    position: absolute; inset: 0; pointer-events: none; z-index: 2;
+    opacity: 0.16; mix-blend-mode: overlay;
+    background-image:
+      linear-gradient(124deg, transparent 34%, rgba(255,255,255,0.16) 35.5%, transparent 38%),
+      linear-gradient(48deg, transparent 62%, rgba(0,0,0,0.45) 64%, transparent 67%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='0.8'/%3E%3C/svg%3E");
+  }
+  /* 3D 虚拟摄像机推镜容器 */
+  .article-cam {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 960px;
+    margin-left: -480px;
+    margin-top: -780px;
+    padding: 40px 52px;
+    transform-origin: 50% 42%;
+    will-change: transform;
+    z-index: 4;
+  }
+  .art-p {
+    font: 500 28px/1.88 var(--xl-font-sans);
+    color: rgba(226, 230, 236, 0.76);
+    margin-bottom: 38px;
+    letter-spacing: 0.4px;
+    text-align: justify;
+  }
+  /* 原文自带的深红媒体加粗句（1:1 对标 M10 原报道红字） */
+  .art-red {
+    color: #D92B44;
+    font-weight: 700;
+  }
+  /* 0% 起扫亮条 + 覆盖层反白变薄荷翠绿（1:1 复刻 M10 双层精确遮罩扫亮！） */
+  .sweep-wrap {
+    position: relative;
+    display: inline;
+  }
+  .sweep-base {
+    color: #D92B44;
+    font-weight: 700;
+  }
+  .sweep-hl {
+    display: inline;
+    padding: 3px 5px;
+    border-radius: 2px;
+    background-repeat: no-repeat;
+    background-position: 0 50%;
+    background-image: linear-gradient(90deg, #E8F3EE 0%, #E8F3EE 100%);
+    background-size: 0% 94%;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition: color 0.1s linear;
+  }
+  .sweep-hl.is-swept {
+    color: var(--xl-sweep-text, #16C784);
+    font-weight: 700;
+  }
+
+  /* 文末真实感红色方形出版印记 */
+  .art-stamp {
+    display: inline-flex; align-items: center; gap: 14px;
+    margin-top: 10px;
+  }
+  .stamp-box {
+    width: 56px; height: 56px;
+    border: 3px solid #D92B44;
+    color: #D92B44;
+    display: flex; align-items: center; justify-content: center;
+    font: 800 22px/1.05 "Songti SC", serif;
+    letter-spacing: 2px;
+  }
+  .stamp-text {
+    font: 600 20px/1.2 "Helvetica Neue", sans-serif;
+    color: rgba(217, 43, 68, 0.78);
+    letter-spacing: 1px;
+  }
+
+  /* 暗角压边 */
+  .dark-vignette {
+    position: absolute; inset: 0; pointer-events: none; z-index: 8;
+    background: radial-gradient(ellipse 88% 72% at 50% 48%, transparent 50%, rgba(0,0,0,0.52) 100%);
+  }
+
+  /* =====================================================================
+   * 模式 2：1:1 复刻 07_S4_C2_婚前_米白纸张条款卡
+   * ===================================================================== */
+  .paper-clause-scene {
+    position: absolute; inset: 0; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 34%, #F2F1EE 0%, #E6E5E1 64%, #D9D8D3 100%);
+    color: #161616;
+    display: none;
+  }
+  .paper-bg-soft {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; opacity: 0.14;
+    filter: grayscale(0.75) blur(8px) contrast(0.95);
+    z-index: 0;
+  }
+  .clause-content {
+    position: absolute;
+    left: 112px; right: 112px; top: 248px;
+    display: flex; flex-direction: column; align-items: center;
+    z-index: 6;
+  }
+  .ornament-top {
+    width: 240px; height: 28px; color: #7C7D82; margin-bottom: 18px;
+  }
+  .clause-en {
+    font: 700 26px/1.2 "Helvetica Neue", "Avenir Next", sans-serif;
+    color: #5C5E63; letter-spacing: 2px;
+  }
+  .clause-title {
+    margin-top: 14px;
+    font: 400 104px/1.12 var(--xl-font-tall);
+    color: #121212; letter-spacing: 10px;
+  }
+  .clause-divider {
+    margin: 26px 0 34px;
+    width: 100%; display: flex; align-items: center; gap: 22px;
+  }
+  .clause-divider::before, .clause-divider::after {
+    content: ""; flex: 1; height: 1.5px; background: rgba(20, 20, 20, 0.22);
+  }
+  .clause-pill-blank {
+    width: 300px; height: 42px; border-radius: 10px;
+    background: rgba(255, 255, 255, 0.45);
+  }
+  .clause-box {
+    position: relative;
+    width: 100%; min-height: 468px;
+    border-radius: 10px;
+    background: rgba(128, 128, 130, 0.24);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    padding: 88px 54px 48px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .big-quote {
+    position: absolute; left: 26px; top: -44px;
+    font: 900 172px/1 Georgia, serif;
+    color: #FFFFFF;
+    text-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+    user-select: none;
+  }
+  .clause-body {
+    text-align: center;
+    font: 400 72px/1.52 var(--xl-font-tall);
+    color: #121212; letter-spacing: 6px;
+  }
+  .clause-note {
+    position: absolute; bottom: 22px; left: 0; right: 0; text-align: center;
+    font: 400 22px/1.2 "PingFang SC", sans-serif;
+    color: rgba(20, 20, 20, 0.56);
+  }
+  /* 底部居中正圆小窗（1:1 对标 07_S4_C2_婚前） */
+  .pip-bottom {
+    position: absolute;
+    left: 50%; top: 1206px; transform: translateX(-50%);
+    width: 316px; height: 316px;
+    border-radius: 50%; overflow: hidden;
+    border: 4px solid rgba(255, 255, 255, 0.96);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.20);
+    z-index: 30;
+  }
+  .pip-bottom img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 34%; }
+
+  /* 暗底模式下右上正圆小窗（可选） */
+  .pip-tr {
+    position: absolute; top: 244px; right: 118px;
+    width: 240px; height: 240px;
+    border-radius: 50%; overflow: hidden;
+    border: 4px solid rgba(255, 255, 255, 0.90);
+    box-shadow: 0 14px 32px rgba(0,0,0,0.62);
+    z-index: 35; display: none;
+  }
+  .pip-tr img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 34%; }
+
+  .stage.is-chatcut .pip-bottom,
+  .stage.is-chatcut .pip-tr,
+  .stage.is-chatcut .sub-preview { display: none !important; }
+
+  .sub-preview {
+    position: absolute; left: 50%; top: 1432px; transform: translateX(-50%);
+    max-width: 840px; white-space: nowrap; text-align: center;
+    font: 400 54px/1.18 "XLGuanHei", "PingFang SC", sans-serif; color: #FFFFFF;
+    letter-spacing: 1px;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.88), 0 2px 18px rgba(0,0,0,0.58);
+    z-index: 40;
+  }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="safe-guide"></div>
+
+    <!-- 模式 1：1:1 复刻 M10 红果暗底长文原页推近 + 0% 起扫高亮 -->
+    <div class="dark-article-scene" id="darkScene">
+      <div class="paper-crease"></div>
+      <div class="article-cam" id="articleCam">
+        <p class="art-p">
+          2025年报显示，布局不到半年的 AI 漫剧已有超百部作品播放量破亿。对此，多位合作方的说法很直接：“我们也需要有 IP 的加持，他们也需要一个国内头部的制作团队。”IP 持有者不再满足于收授权费，他们要把手伸进生产的下一环，但整体上仍会持续压低“剧本改编”这个环节的稀缺性。
+        </p>
+        <p class="art-p">
+          平台对两类内容的版权态度也出现明显分化。据接近头部平台的人士介绍，平台未来一两年倾向于把真人短剧的独家与自制版权占比提到 60% 以上，而对 AI 短剧，“只会锁头部创新作品的短期独家权，大部分只拿发行授权，不大可能碰永久版权”。
+        </p>
+        <p class="art-p">
+          制作方的感受更“尖锐”。<br/><span class="sweep-hl" id="hl1">黄浩南说，整个行业的从业者，都是“AI 界的骆驼祥子”</span>：“<span class="sweep-hl" id="hl2">甚至连骆驼祥子都不如。祥子有自己的车，我们连自己的车都没有。</span>”他怀念平台互相抬价的年代：一部剧爆了，我在这家签了独家，另一家会马上过来，用更高价格买下一部。现在呢？我在头部爆了，其他家只能干看着。
+        </p>
+        <p class="art-p">
+          平台的逻辑并不难理解：AI 剧的爆款率只有 0.5% 上下，生命周期短、可复制性强，永久版权价值有限；平台真正想要的是真人剧，它稀缺、能长线运营、沉淀用户。
+        </p>
+        <p class="art-p">
+          这带来一个矛盾：<span class="art-red">掌握 IP 的网文平台在升值，掌握流量的平台把“永久版权”的承诺只留给稀缺的真人内容，而夹在中间的制作公司，越是用 AI 提高效率，就越接近平台眼中“可替换的产能”。</span>
+        </p>
+        <p class="art-p">
+          行业观察者认为平台经济的本质是“当它手里的用户到了两三亿，就不需要大量采购了；不需要分那么多钱，这是一个很正常的商业手段。”
+        </p>
+        <p class="art-p">
+          这也解释了行业一个看似反常的现象：平台并不急着买断版权。<span class="art-red">“版权”在新时代的位置，正在被“配额”和“系数”悄悄取代。</span>
+        </p>
+        <div class="art-stamp">
+          <div class="stamp-box" id="stampBox">深度</div>
+          <div class="stamp-text" id="stampText">原报道长文摘录 · 商业观察</div>
+        </div>
+      </div>
+      <div class="dark-vignette"></div>
+      <div class="pip-tr" id="pipTr">
+        <img src="../../../../稳就业工程/动效_v2/01-03_破冰开场/assets/pip_03.jpg" alt="右上正圆小窗" />
+      </div>
+    </div>
+
+    <!-- 模式 2：1:1 复刻 07_S4 婚前协议暖米白条款卡 -->
+    <div class="paper-clause-scene" id="paperScene">
+      <img class="paper-bg-soft" src="../../../../稳就业工程/动效_v2/01-03_破冰开场/assets/broll_03.jpg" alt="" />
+      <div class="clause-content" id="clauseContent">
+        <svg class="ornament-top" viewBox="0 0 240 28" fill="none" stroke="currentColor" stroke-width="1.4">
+          <line x1="8" y1="18" x2="96" y2="18"/><line x1="144" y1="18" x2="232" y2="18"/>
+          <path d="M120 4 C114 14 106 16 98 18 C108 18 114 20 120 24 C126 20 132 18 142 18 C134 16 126 14 120 4 Z"/>
+          <circle cx="120" cy="14" r="2.2" fill="currentColor"/>
+        </svg>
+        <div class="clause-en" id="clauseEn">Sunset Clause</div>
+        <div class="clause-title" id="clauseTitle">落日条款</div>
+        <div class="clause-divider"><div class="clause-pill-blank"></div></div>
+        <div class="clause-box">
+          <div class="big-quote">“</div>
+          <div class="clause-body" id="clauseBody">结婚满 n 年后<br/>婚前协议失效</div>
+          <div class="clause-note" id="clauseNote">注：仅为示例，并不严谨</div>
+        </div>
+      </div>
+      <div class="pip-bottom" id="pipBottom">
+        <img src="../../../../稳就业工程/动效_v2/01-03_破冰开场/assets/pip_03.jpg" alt="底部居中正圆小窗" />
+      </div>
+    </div>
+
+    <div class="sub-preview" id="subPreview">都是 AI 界的骆驼祥子</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById ? root.getElementById("stage") : null) || document.getElementById("stage");
+  if (!stage) return;
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  const DURATION = 6.2;
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/
+{
+  "mode": "dark_article",
+  "hl1": "黄浩南说，整个行业的从业者，都是“AI 界的骆驼祥子”",
+  "hl2": "甚至连骆驼祥子都不如。祥子有自己的车，我们连自己的车都没有。",
+  "stamp": "深度",
+  "source": "原报道长文摘录 · 商业观察",
+  "clauseEn": "Sunset Clause",
+  "clauseTitle": "落日条款",
+  "clauseBody": "结婚满 n 年后\n婚前协议失效",
+  "clauseNote": "注：仅为示例，并不严谨",
+  "showPip": false,
+  "accent2": "#16C784"
+}
+  /*__PARAMS_END__*/;
+  const state = Object.assign({}, DEFAULT_PARAMS, {
+    showSafe: false,
+    playing: true,
+    t: 0
+  });
+
+  const els = {
+    darkScene: stage.querySelector("#darkScene"),
+    paperScene: stage.querySelector("#paperScene"),
+    articleCam: stage.querySelector("#articleCam"),
+    hl1: stage.querySelector("#hl1"),
+    hl2: stage.querySelector("#hl2"),
+    stampBox: stage.querySelector("#stampBox"),
+    stampText: stage.querySelector("#stampText"),
+    pipTr: stage.querySelector("#pipTr"),
+    clauseContent: stage.querySelector("#clauseContent"),
+    clauseEn: stage.querySelector("#clauseEn"),
+    clauseTitle: stage.querySelector("#clauseTitle"),
+    clauseBody: stage.querySelector("#clauseBody"),
+    clauseNote: stage.querySelector("#clauseNote"),
+    pipBottom: stage.querySelector("#pipBottom"),
+    subPreview: stage.querySelector("#subPreview")
+  };
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutCubic(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 3); }
+  function easeInOutCubic(x) {
+    x = clamp01(x);
+    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  }
+
+  function applyConfig() {
+    const sweepColor = state.accent2 === "#5DA4E8" ? "#16C784" : state.accent2;
+    stage.style.setProperty("--xl-sweep-text", sweepColor);
+    stage.classList.toggle("show-safe", !!state.showSafe);
+
+    const isDark = state.mode === "dark_article";
+    els.darkScene.style.display = isDark ? "block" : "none";
+    els.paperScene.style.display = isDark ? "none" : "block";
+
+    els.hl1.textContent = state.hl1;
+    els.hl2.textContent = state.hl2;
+    els.stampBox.textContent = (state.stamp || "深度").slice(0, 2);
+    els.stampText.textContent = state.source;
+    if (!isChatCut) {
+      els.pipTr.style.display = (isDark && state.showPip) ? "block" : "none";
+    }
+
+    els.clauseEn.textContent = state.clauseEn;
+    els.clauseTitle.textContent = state.clauseTitle;
+    els.clauseBody.innerHTML = String(state.clauseBody || "").replace(/\n/g, "<br/>");
+    els.clauseNote.textContent = state.clauseNote;
+  }
+
+  function renderAt(tSec) {
+    const t = Math.max(0, Math.min(DURATION, tSec));
+    state.t = t;
+
+    if (state.mode === "dark_article") {
+      // 1:1 复刻 M10 摄像机轨迹：
+      // 0.0 - 0.55s: 远景全页总览（scale 0.66，略带 3D 俯仰角）
+      // 0.55 - 1.55s: 平滑疾速推近到第 3 段目标句（scale 0.66 -> 1.46）
+      // 3.85 - 4.75s: 微微后拉 + 移焦到下一句（scale 1.46 -> 1.18）
+      const pZoom = easeInOutCubic((t - 0.45) / 1.15);
+      const pPan2 = easeInOutCubic((t - 3.85) / 0.90);
+
+      const scale = 0.68 + 0.56 * pZoom - 0.12 * pPan2;
+      const tx = 0;
+      const ty = 128 * pZoom - 36 * pPan2;
+      const rx = (1 - pZoom) * 6;
+      const rz = (1 - pZoom) * -1.4;
+
+      els.articleCam.style.transform =
+        `perspective(1800px) translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${scale.toFixed(4)}) rotateX(${rx.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`;
+
+      // 1.55 - 3.45s: 第一段荧光条严格从 0% 起扫
+      const s1 = easeOutCubic((t - 1.55) / 1.80);
+      els.hl1.style.backgroundSize = `${(s1 * 100).toFixed(1)}% 96%`;
+      els.hl1.classList.toggle("is-swept", s1 > 0.04);
+
+      // 4.35 - 5.65s: 第二段荧光条严格从 0% 起扫
+      const s2 = easeOutCubic((t - 4.35) / 1.25);
+      els.hl2.style.backgroundSize = `${(s2 * 100).toFixed(1)}% 96%`;
+      els.hl2.classList.toggle("is-swept", s2 > 0.04);
+
+      if (t < 1.5) els.subPreview.textContent = "有制作方的老板就说";
+      else if (t < 3.8) els.subPreview.textContent = "都是 AI 界的骆驼祥子";
+      else els.subPreview.textContent = "甚至可能连骆驼祥子都不如";
+    } else {
+      // 模式 2：米白纸张条款卡柔和展开 + 底部正圆小窗浮现
+      const pIn = easeOutCubic(t / 0.55);
+      const breathe = 1 + Math.sin(t * 0.9) * 0.008;
+      els.clauseContent.style.opacity = pIn.toFixed(3);
+      els.clauseContent.style.transform = `translateY(${((1 - pIn) * 32).toFixed(1)}px) scale(${(0.96 + 0.04 * pIn) * breathe})`;
+
+      const pPip = easeOutCubic((t - 0.18) / 0.42);
+      els.pipBottom.style.opacity = pPip.toFixed(3);
+      els.pipBottom.style.transform = `translateX(-50%) scale(${(0.84 + 0.16 * pPip).toFixed(4)})`;
+      els.subPreview.textContent = "这个协议就自动作废了";
+      els.subPreview.style.top = "1124px"; // 落日条款原片：字幕位于条款卡与底部正圆小窗之间
+    }
+    if (state.mode === "dark_article") {
+      els.subPreview.style.top = "1432px";
+    }
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) {
+    window.addEventListener("resize", fit);
+    fit();
+  }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+  if (qs.has("mode")) state.mode = qs.get("mode");
+  applyConfig();
+  if (qs.has("t")) {
+    state.playing = false;
+    renderAt(Number(qs.get("t")) || 0);
+  } else {
+    renderAt(0);
+  }
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = (now - lastTs) / 1000;
+    lastTs = now;
+    if (state.playing) {
+      let next = state.t + dt;
+      if (next > DURATION) next = 0;
+      renderAt(next);
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "timeUpdate", t: state.t, duration: DURATION }, "*");
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") {
+      Object.assign(state, msg.params || {});
+      applyConfig();
+      renderAt(state.t);
+    } else if (msg.type === "seek") {
+      state.playing = false;
+      renderAt(Number(msg.t) || 0);
+    } else if (msg.type === "setPlaying") {
+      state.playing = !!msg.playing;
+      lastTs = performance.now();
+    } else if (msg.type === "replay") {
+      state.playing = true;
+      state.t = 0;
+      lastTs = performance.now();
+      renderAt(0);
+    }
+  });
+
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-C1", duration: DURATION };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-R04 电影海报竖排概念点题页（待确认骨架）</title>
+<link rel="stylesheet" href="../../字体/字体表.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #040609; overflow: hidden;
+  }
+  .viewport-shell {
+    position: relative; width: 100vw; height: 100vh; overflow: hidden;
+  }
+  .stage {
+    width: 1080px; height: 1920px;
+    flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate;
+    transform-origin: center center;
+    background: #06080c;
+    color: #eef2f7;
+    font-family: var(--xl-font-sans, "PingFang SC", sans-serif);
+  }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.72);
+    pointer-events: none; z-index: 95; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* 左侧 30% 弧形深蓝地球实拍感底景 + 晨昏橘金边缘，向右柔和融进纯黑太空 */
+  .earth-arc {
+    position: absolute;
+    left: -1020px;
+    top: -120px;
+    width: 1420px;
+    height: 2160px;
+    border-radius: 50%;
+    z-index: 2;
+    background:
+      radial-gradient(ellipse 46% 60% at 86% 44%, rgba(52, 118, 178, 0.88) 0%, rgba(18, 56, 98, 0.94) 44%, #091728 76%, #05080f 100%);
+    box-shadow:
+      26px 0 90px rgba(34, 92, 152, 0.34),
+      inset -18px 0 38px rgba(242, 146, 62, 0.45);
+    overflow: hidden;
+    will-change: transform, opacity;
+  }
+  .earth-arc::before {
+    content: "";
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 18% 12% at 86% 24%, rgba(250, 214, 178, 0.45), transparent 70%),
+      radial-gradient(ellipse 22% 16% at 82% 52%, rgba(235, 244, 255, 0.38), transparent 68%),
+      radial-gradient(ellipse 14% 22% at 89% 74%, rgba(245, 134, 48, 0.52), transparent 72%);
+  }
+  .earth-mask-fade {
+    position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: linear-gradient(90deg, transparent 0%, rgba(6,8,12,0.12) 22%, rgba(6,8,12,0.88) 38%, #06080c 48%);
+  }
+
+  /* 破界斜插卫星容器 */
+  .satellite-wrap {
+    position: absolute;
+    left: -20px;
+    top: 760px;
+    width: 640px;
+    height: 360px;
+    z-index: 12;
+    transform-origin: 76% 42%;
+    will-change: transform, opacity;
+  }
+
+  /* 强白星芒镜头炫光（焊死左图与右字，并切分上下竖排标题） */
+  .lens-flare {
+    position: absolute;
+    left: 472px;
+    top: 904px;
+    width: 520px;
+    height: 520px;
+    margin-left: -260px;
+    margin-top: -260px;
+    z-index: 18;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  .flare-core {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at 50% 50%,
+      rgba(255,255,255,1) 0%,
+      rgba(235,245,255,0.88) 12%,
+      rgba(195,220,255,0.38) 30%,
+      rgba(140,180,245,0.08) 54%,
+      transparent 72%);
+  }
+  .flare-ray-v {
+    position: absolute; left: 50%; top: -220px; width: 120px; height: 960px; margin-left: -60px;
+    background: linear-gradient(180deg, transparent 0%, rgba(225,238,255,0.34) 44%, rgba(255,255,255,0.85) 50%, rgba(225,238,255,0.34) 56%, transparent 100%);
+    filter: blur(18px);
+    transform: rotate(8deg);
+  }
+  .flare-ray-h {
+    position: absolute; left: -180px; top: 50%; width: 880px; height: 90px; margin-top: -45px;
+    background: linear-gradient(90deg, transparent 0%, rgba(225,238,255,0.28) 42%, rgba(255,255,255,0.8) 50%, rgba(225,238,255,0.28) 58%, transparent 100%);
+    filter: blur(16px);
+    transform: rotate(-18deg);
+  }
+
+  /* 右侧 70% 负空间：竖排大小字反差银色金属标题 */
+  .title-col {
+    position: absolute;
+    left: 560px;
+    top: 238px;
+    width: 260px;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .title-upper {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    font-family: var(--xl-font-sub, "XLGuanHei", sans-serif);
+    font-size: 136px;
+    line-height: 1.05;
+    letter-spacing: 22px;
+    background: linear-gradient(180deg, #FFFFFF 0%, #D2D8E2 48%, #98A2B0 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 18px rgba(255, 255, 255, 0.22));
+    will-change: transform, opacity, filter;
+  }
+  .title-gap {
+    height: 158px;
+  }
+  .title-lower {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    font-family: var(--xl-font-serif, "XLNotoSerif", serif);
+    font-weight: 900;
+    font-size: 204px;
+    line-height: 1.02;
+    letter-spacing: 34px;
+    background: linear-gradient(165deg, #FFFFFF 0%, #E5E9F0 36%, #9AA3B2 64%, #F2F5FA 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-stroke: 2px rgba(255, 255, 255, 0.35);
+    filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 26px rgba(255, 255, 255, 0.28));
+    will-change: transform, opacity, filter;
+  }
+
+  /* 最右边缘极低明度暗灰竖排英文收边 */
+  .en-rail {
+    position: absolute;
+    right: 112px;
+    top: 256px;
+    bottom: 280px;
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    font: 600 26px/1.32 "Helvetica Neue", "Avenir Next", monospace;
+    color: rgba(164, 174, 190, 0.36);
+    text-transform: uppercase;
+    will-change: opacity, transform;
+  }
+  .en-word {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="safe-guide"></div>
+
+    <!-- 左侧地球弧面 -->
+    <div class="earth-arc" id="earthArc"></div>
+    <div class="earth-mask-fade"></div>
+
+    <!-- 破界卫星 -->
+    <div class="satellite-wrap" id="satelliteWrap">
+      <svg viewBox="0 0 640 360" style="width:100%;height:100%;overflow:visible;">
+        <defs>
+          <linearGradient id="satBody" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="55%" stop-color="#d8e2f0"/>
+            <stop offset="100%" stop-color="#7c8aa0"/>
+          </linearGradient>
+        </defs>
+        <!-- 太阳能帆板（带银线方格） -->
+        <g transform="rotate(14 380 180)">
+          <polygon points="30,170 430,118 446,216 46,268" fill="#141a26" stroke="#dbe5f4" stroke-width="4"/>
+          <line x1="130" y1="157" x2="146" y2="255" stroke="#94a3b8" stroke-width="2.5"/>
+          <line x1="230" y1="144" x2="246" y2="242" stroke="#94a3b8" stroke-width="2.5"/>
+          <line x1="330" y1="131" x2="346" y2="229" stroke="#94a3b8" stroke-width="2.5"/>
+          <line x1="38" y1="219" x2="438" y2="167" stroke="#94a3b8" stroke-width="2.5"/>
+          <!-- 卫星舱体 -->
+          <rect x="414" y="68" width="112" height="148" rx="8" fill="url(#satBody)" stroke="#ffffff" stroke-width="3"/>
+          <rect x="434" y="34" width="66" height="40" rx="4" fill="#eef4fc"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- 中腰星芒镜头炫光 -->
+    <div class="lens-flare" id="lensFlare">
+      <div class="flare-ray-v"></div>
+      <div class="flare-ray-h"></div>
+      <div class="flare-core"></div>
+    </div>
+
+    <!-- 右侧竖排大小字标题 -->
+    <div class="title-col">
+      <div class="title-upper" id="elUpper">太空旅游</div>
+      <div class="title-gap"></div>
+      <div class="title-lower" id="elLower">争霸</div>
+    </div>
+
+    <!-- 最右侧暗灰竖排英文列 -->
+    <div class="en-rail" id="enRail"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById && root.getElementById("stage")) ||
+    (root.querySelector && root.querySelector("#stage")) ||
+    document.getElementById("stage");
+  if (!stage) return;
+
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/{
+    "duration": 3.6,
+    "upperTitle": "太空旅游",
+    "lowerTitle": "争霸",
+    "enWords": ["THE", "SPACE", "TOURISM", "RACE"],
+    "sfxCues": [
+      { "t": 0.05, "cat": "氛围铺垫", "action": "暗黑星云底景叠化切入 + 卫星旋入", "sfxId": "" },
+      { "t": 0.42, "cat": "重击转折", "action": "「争霸」巨型金属字砸落对焦 + 星芒爆发", "sfxId": "" }
+    ]
+  }/*__PARAMS_END__*/;
+
+  const state = Object.assign({}, DEFAULT_PARAMS, { showSafe: false, playing: true, t: 0 });
+
+  const els = {
+    earthArc: stage.querySelector("#earthArc"),
+    sat: stage.querySelector("#satelliteWrap"),
+    flare: stage.querySelector("#lensFlare"),
+    upper: stage.querySelector("#elUpper"),
+    lower: stage.querySelector("#elLower"),
+    enRail: stage.querySelector("#enRail")
+  };
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutQuart(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 4); }
+  function easeOutCubic(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 3); }
+
+  function applyConfig() {
+    stage.classList.toggle("show-safe", !!state.showSafe);
+    els.upper.textContent = state.upperTitle || "";
+    els.lower.textContent = state.lowerTitle || "";
+    const words = Array.isArray(state.enWords) ? state.enWords : [];
+    els.enRail.innerHTML = words.map(w =>
+      `<div class="en-word">${String(w).split("").map(ch => `<span>${ch}</span>`).join("")}</div>`
+    ).join("");
+  }
+
+  function renderAt(tSec) {
+    const dur = Number(state.duration) || 3.6;
+    const t = Math.max(0, Math.min(dur, tSec));
+    state.t = t;
+
+    const pIntro = easeOutCubic(t / 0.45);
+    const drift = clamp01((t - 0.6) / Math.max(0.5, dur - 0.6));
+
+    // 1. 左侧地球淡入 + 极缓上移推镜
+    els.earthArc.style.opacity = pIntro.toFixed(3);
+    els.earthArc.style.transform = `translate3d(${(drift * 16).toFixed(1)}px, ${(drift * -22).toFixed(1)}px, 0) scale(${(1 + drift * 0.03).toFixed(4)})`;
+
+    // 2. 卫星从陡直角度顺时针旋转破界滑入并持续极慢前飘（0.06s -> 0.72s）
+    const pSat = easeOutQuart((t - 0.06) / 0.66);
+    const satRot = -48 + pSat * 38 + drift * 4;
+    const satTx = (1 - pSat) * -140 + drift * 22;
+    const satTy = (1 - pSat) * 80 - drift * 12;
+    els.sat.style.opacity = clamp01(pSat * 1.8).toFixed(3);
+    els.sat.style.transform = `translate3d(${satTx.toFixed(1)}px, ${satTy.toFixed(1)}px, 0) rotate(${satRot.toFixed(2)}deg)`;
+
+    // 3. 上半竖排标题去模糊收束对焦（0.22s -> 0.66s）
+    const pUp = easeOutQuart((t - 0.22) / 0.44);
+    const upBlur = (1 - pUp) * 14;
+    els.upper.style.opacity = clamp01(pUp * 1.4).toFixed(3);
+    els.upper.style.transform = `scale(${(1.16 - 0.16 * pUp + drift * 0.015).toFixed(4)}) translateY(${((1 - pUp) * -28).toFixed(1)}px)`;
+    els.upper.style.filter = upBlur > 0.3
+      ? `blur(${upBlur.toFixed(1)}px) drop-shadow(0 6px 18px rgba(0,0,0,0.85))`
+      : `drop-shadow(0 6px 18px rgba(0,0,0,0.85)) drop-shadow(0 0 18px rgba(255,255,255,0.22))`;
+
+    // 4. 下半巨型「争霸」错峰 0.18s 砸落对焦（0.40s -> 0.88s）
+    const pLo = easeOutQuart((t - 0.40) / 0.48);
+    const loBlur = (1 - pLo) * 18;
+    els.lower.style.opacity = clamp01(pLo * 1.4).toFixed(3);
+    els.lower.style.transform = `scale(${(1.28 - 0.28 * pLo + drift * 0.025).toFixed(4)}) translateY(${((1 - pLo) * 32).toFixed(1)}px)`;
+    els.lower.style.filter = loBlur > 0.3
+      ? `blur(${loBlur.toFixed(1)}px) drop-shadow(0 12px 28px rgba(0,0,0,0.95))`
+      : `drop-shadow(0 12px 28px rgba(0,0,0,0.95)) drop-shadow(0 0 26px rgba(255,255,255,0.28))`;
+
+    // 5. 星芒镜头炫光爆发 + 呼吸闪烁（0.55s 起爆）
+    const pFl = easeOutCubic((t - 0.50) / 0.42);
+    const shimmer = 0.94 + 0.08 * Math.sin(t * 7.5);
+    els.flare.style.opacity = (pFl * 0.96).toFixed(3);
+    els.flare.style.transform = `scale(${(0.35 + 0.65 * pFl) * shimmer}) rotate(${(drift * 10).toFixed(1)}deg)`;
+
+    // 6. 最右侧暗灰竖排英文淡入
+    const pEn = easeOutCubic((t - 0.52) / 0.48);
+    els.enRail.style.opacity = pEn.toFixed(3);
+    els.enRail.style.transform = `translateY(${((1 - pEn) * 20).toFixed(1)}px)`;
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) {
+    window.addEventListener("resize", fit);
+    fit();
+  }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+  applyConfig();
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); }
+  else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if (state.playing) {
+      const dur = Number(state.duration) || 3.6;
+      let next = state.t + dt;
+      if (next > dur) next = 0;
+      renderAt(next);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") { Object.assign(state, msg.params || {}); applyConfig(); renderAt(state.t); }
+    else if (msg.type === "seek") { state.playing = false; renderAt(Number(msg.t) || 0); }
+    else if (msg.type === "setPlaying") { state.playing = !!msg.playing; lastTs = performance.now(); }
+    else if (msg.type === "replay") { state.playing = true; state.t = 0; lastTs = performance.now(); renderAt(0); }
+  });
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-R04", duration: state.duration };
+})();
+</script>
+</body>
+</html>

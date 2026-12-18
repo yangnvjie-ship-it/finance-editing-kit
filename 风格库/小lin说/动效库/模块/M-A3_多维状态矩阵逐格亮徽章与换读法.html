@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-A3 多维状态矩阵逐格亮徽章与换读法（1:1 复刻 M09）</title>
+<link rel="stylesheet" href="../../皮肤基线.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #040507; overflow: hidden; }
+  .viewport-shell { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage {
+    width: 1080px; height: 1920px;
+    flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate;
+    transform-origin: center center;
+    background: #050608;
+    color: #FFFFFF;
+    font-family: var(--xl-font-sans);
+  }
+
+  .bg-dots {
+    position: absolute; inset: 0; z-index: 0;
+    background: radial-gradient(rgba(255,255,255,0.22) 1.2px, transparent 1.2px), #040507;
+    background-size: 26px 26px; opacity: 0.72;
+  }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.78);
+    pointer-events: none; z-index: 90; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* 右上正圆主讲人小窗（安全区内 y=238..472） */
+  .pip-tr {
+    position: absolute; top: 238px; right: 118px;
+    width: 234px; height: 234px; border-radius: 50%; overflow: hidden;
+    border: 4px solid rgba(255, 255, 255, 0.92);
+    box-shadow: 0 14px 32px rgba(0,0,0,0.62);
+    z-index: 35;
+  }
+  .pip-tr img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 34%; }
+  .stage.is-chatcut .pip-tr,
+  .stage.is-chatcut .sub-preview { display: none; }
+
+  /* 3D 透视总矩阵容器 */
+  .matrix-cam {
+    position: absolute; left: 108px; right: 108px; top: 486px;
+    perspective: 1800px; z-index: 16;
+  }
+  .matrix-board {
+    position: relative;
+    width: 864px;
+    border-radius: 20px;
+    background: linear-gradient(160deg, rgba(24, 27, 34, 0.96), rgba(14, 16, 21, 0.98));
+    border: 2px solid rgba(255, 255, 255, 0.34);
+    box-shadow: 0 28px 60px rgba(0, 0, 0, 0.76);
+    padding: 20px 18px 22px;
+    overflow: hidden;
+    transform-origin: 50% 50%;
+    will-change: transform;
+  }
+
+  /* 纵向三整列奶油柠檬黄发光层（1:1 复刻 M09 第二层纵向共性论证！） */
+  .col-glow-layer {
+    position: absolute; left: 266px; right: 18px; top: 0; bottom: 0;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 0;
+    pointer-events: none; z-index: 1; opacity: 0;
+  }
+  .col-glow-strip {
+    background: linear-gradient(180deg, #F6F5AA 0%, #E0DE76 55%, #C8C65E 100%);
+    border-left: 1.5px solid rgba(40, 44, 16, 0.25);
+    opacity: 0; transform: scaleY(0); transform-origin: top center;
+  }
+
+  /* 表头行 */
+  .mat-header {
+    position: relative; z-index: 4;
+    display: grid; grid-template-columns: 248px repeat(3, 1fr);
+    align-items: center; padding-bottom: 18px;
+    border-bottom: 1.5px solid rgba(255, 255, 255, 0.16);
+    margin-bottom: 16px;
+  }
+  .col-head { text-align: center; transition: color 0.3s ease; }
+  .col-head-zh {
+    font: 400 38px/1.12 "XLGuanHei", var(--xl-font-sub);
+    color: #F2F5FA; letter-spacing: 2px;
+  }
+  .col-head-en {
+    margin-top: 4px; font: 500 13px/1.1 var(--xl-font-sans); color: rgba(255,255,255,0.52);
+  }
+  .matrix-board.cols-lit .col-head-zh { color: #262A0C; }
+  .matrix-board.cols-lit .col-head-en { color: rgba(38, 42, 12, 0.72); }
+
+  /* 三行渠道数据 */
+  .mat-rows { position: relative; z-index: 4; display: flex; flex-direction: column; gap: 16px; }
+  .mat-row {
+    display: grid; grid-template-columns: 248px 1fr;
+    gap: 14px; align-items: stretch;
+    opacity: 0; transform: translateY(24px);
+  }
+  .row-cat {
+    border-radius: 14px; padding: 18px 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+    border: 1.5px solid rgba(255, 255, 255, 0.24);
+  }
+  .row-cat--0 { background: linear-gradient(150deg, #1E445A, #122938); }
+  .row-cat--1 { background: linear-gradient(150deg, #743E9E, #462266); }
+  .row-cat--2 { background: linear-gradient(150deg, #1C548E, #11345C); }
+  .row-cat-sub { font: 600 18px/1.2 var(--xl-font-sans); color: rgba(255,255,255,0.78); }
+  .row-cat-main {
+    margin-top: 4px; font: 400 42px/1.12 "XLGuanHei", var(--xl-font-sub);
+    color: #FFFFFF; letter-spacing: 2px;
+  }
+  .row-cat-en { margin-top: 5px; font: 500 13px/1.1 var(--xl-font-sans); color: rgba(255,255,255,0.55); }
+
+  .row-body {
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 8px 4px 4px; gap: 12px;
+  }
+  .badges-3 {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    align-items: center; justify-items: center;
+  }
+  /* 翡翠绿立体「免」徽章（1:1 复刻 M09） */
+  .free-badge {
+    width: 102px; height: 102px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 28%, #82E66E, #4CB642 66%, #348E2E 100%);
+    border: 3px solid rgba(255, 255, 255, 0.78);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.42), inset 0 2px 6px rgba(255,255,255,0.45);
+    display: flex; align-items: center; justify-content: center;
+    font: 400 54px/1 "XLGuanHei", var(--xl-font-sub);
+    color: #FFFFFF;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.32);
+    transform: scale(0.4); opacity: 0;
+  }
+
+  /* 底部深红免税额度条 */
+  .quota-bar {
+    height: 52px; border-radius: 10px; padding: 0 22px;
+    background: linear-gradient(90deg, rgba(112, 22, 28, 0.90), rgba(86, 16, 22, 0.92));
+    border: 1.5px solid rgba(235, 92, 92, 0.45);
+    display: flex; align-items: center; justify-content: space-between;
+    transition: box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+  }
+  .quota-bar.is-hot {
+    background: linear-gradient(90deg, #B2222B, #8E1820);
+    border-color: #FF8E8E;
+    box-shadow: 0 0 22px rgba(235, 76, 76, 0.55);
+  }
+  .quota-lbl {
+    font: 600 22px/1 var(--xl-font-sans); color: rgba(255, 220, 220, 0.88);
+  }
+  .quota-val {
+    font: 700 34px/1 var(--xl-font-num); color: #FFF0C2; letter-spacing: 1px;
+  }
+
+  .sub-preview {
+    position: absolute; left: 50%; top: 1432px; transform: translateX(-50%);
+    max-width: 840px; white-space: nowrap; text-align: center;
+    font: 400 54px/1.18 "XLGuanHei", var(--xl-font-sub); color: #FFFFFF;
+    letter-spacing: 1px;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.88), 0 2px 18px rgba(0,0,0,0.62);
+    z-index: 40;
+  }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="bg-dots"></div>
+    <div class="safe-guide"></div>
+
+    <div class="pip-tr">
+      <img src="../../../../稳就业工程/动效_v2/01-03_破冰开场/assets/pip_03.jpg" alt="右上正圆小窗" />
+    </div>
+
+    <div class="matrix-cam">
+      <div class="matrix-board" id="matrixBoard">
+        <!-- 纵向三列奶油黄共性高亮光柱 -->
+        <div class="col-glow-layer" id="colGlowLayer">
+          <div class="col-glow-strip" id="cg0"></div>
+          <div class="col-glow-strip" id="cg1"></div>
+          <div class="col-glow-strip" id="cg2"></div>
+        </div>
+
+        <div class="mat-header">
+          <div></div>
+          <div class="col-head"><div class="col-head-zh" id="c0">增值税</div><div class="col-head-en" id="ce0">Value-Added Tax</div></div>
+          <div class="col-head"><div class="col-head-zh" id="c1">消费税</div><div class="col-head-en" id="ce1">Consumption Tax</div></div>
+          <div class="col-head"><div class="col-head-zh" id="c2">关税</div><div class="col-head-en" id="ce2">Tariff</div></div>
+        </div>
+
+        <div class="mat-rows">
+          <div class="mat-row" id="row0">
+            <div class="row-cat row-cat--0">
+              <div class="row-cat-sub" id="rs0">出国买</div>
+              <div class="row-cat-main" id="rm0">代购</div>
+              <div class="row-cat-en">Daigou</div>
+            </div>
+            <div class="row-body">
+              <div class="badges-3">
+                <div class="free-badge" id="b00">免</div><div class="free-badge" id="b01">免</div><div class="free-badge" id="b02">免</div>
+              </div>
+              <div class="quota-bar" id="q0"><span class="quota-lbl">免税额度</span><span class="quota-val" id="qv0">¥ 5,000 / 次</span></div>
+            </div>
+          </div>
+
+          <div class="mat-row" id="row1">
+            <div class="row-cat row-cat--1">
+              <div class="row-cat-sub" id="rs1">机场 / 市内</div>
+              <div class="row-cat-main" id="rm1">免税店</div>
+              <div class="row-cat-en">Duty-Free Shop</div>
+            </div>
+            <div class="row-body">
+              <div class="badges-3">
+                <div class="free-badge" id="b10">免</div><div class="free-badge" id="b11">免</div><div class="free-badge" id="b12">免</div>
+              </div>
+              <div class="quota-bar" id="q1"><span class="quota-lbl">免税额度</span><span class="quota-val" id="qv1">¥ 8,000 / 次</span></div>
+            </div>
+          </div>
+
+          <div class="mat-row" id="row2">
+            <div class="row-cat row-cat--2">
+              <div class="row-cat-sub" id="rs2">海南</div>
+              <div class="row-cat-main" id="rm2">离岛免税</div>
+              <div class="row-cat-en">Offshore Duty-Free</div>
+            </div>
+            <div class="row-body">
+              <div class="badges-3">
+                <div class="free-badge" id="b20">免</div><div class="free-badge" id="b21">免</div><div class="free-badge" id="b22">免</div>
+              </div>
+              <div class="quota-bar" id="q2"><span class="quota-lbl">免税额度</span><span class="quota-val" id="qv2">¥ 100,000 / 年</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub-preview" id="subPreview">咱们刚才说的这些免税渠道</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById ? root.getElementById("stage") : null) || document.getElementById("stage");
+  if (!stage) return;
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  const DURATION = 7.4;
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/
+{
+  "c0": "增值税", "c1": "消费税", "c2": "关税",
+  "badgeText": "免",
+  "rm0": "代购",     "qv0": "¥ 5,000 / 次",
+  "rm1": "免税店",   "qv1": "¥ 8,000 / 次",
+  "rm2": "离岛免税", "qv2": "¥ 100,000 / 年",
+  "accent": "#F6F5AA"
+}
+  /*__PARAMS_END__*/;
+  const state = Object.assign({}, DEFAULT_PARAMS, { showSafe: false, playing: true, t: 0 });
+
+  const els = {
+    matrixBoard: stage.querySelector("#matrixBoard"),
+    colGlowLayer: stage.querySelector("#colGlowLayer"),
+    cgs: [0,1,2].map(i => stage.querySelector("#cg" + i)),
+    cs: [0,1,2].map(i => stage.querySelector("#c" + i)),
+    rows: [0,1,2].map(i => stage.querySelector("#row" + i)),
+    rms: [0,1,2].map(i => stage.querySelector("#rm" + i)),
+    qs: [0,1,2].map(i => stage.querySelector("#q" + i)),
+    qvs: [0,1,2].map(i => stage.querySelector("#qv" + i)),
+    badges: [0,1,2].map(r => [0,1,2].map(c => stage.querySelector(`#b${r}${c}`))),
+    subPreview: stage.querySelector("#subPreview")
+  };
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutCubic(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 3); }
+  function easeInOutCubic(x) { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  function easeOutBack(x) { x = clamp01(x); const c1 = 1.65, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+
+  function applyConfig() {
+    stage.classList.toggle("show-safe", !!state.showSafe);
+    els.cs[0].textContent = state.c0; els.cs[1].textContent = state.c1; els.cs[2].textContent = state.c2;
+    els.rms[0].textContent = state.rm0; els.qvs[0].textContent = state.qv0;
+    els.rms[1].textContent = state.rm1; els.qvs[1].textContent = state.qv1;
+    els.rms[2].textContent = state.rm2; els.qvs[2].textContent = state.qv2;
+    els.badges.flat().forEach(b => b.textContent = (state.badgeText || "免").slice(0, 1));
+  }
+
+  function renderAt(tSec) {
+    const t = Math.max(0, Math.min(DURATION, tSec));
+    state.t = t;
+
+    // 0.0 - 2.3s: 三行依次展开 + 每行三枚翡翠绿「免」弹性亮起
+    for (let r = 0; r < 3; r++) {
+      const rStart = 0.15 + r * 0.55;
+      const pR = easeOutCubic((t - rStart) / 0.42);
+      els.rows[r].style.opacity = pR.toFixed(3);
+      els.rows[r].style.transform = `translateY(${((1 - pR) * 24).toFixed(1)}px)`;
+
+      for (let c = 0; c < 3; c++) {
+        const bStart = rStart + 0.16 + c * 0.10;
+        const pB = easeOutBack((t - bStart) / 0.30);
+        const opB = easeOutCubic((t - bStart) / 0.16);
+        els.badges[r][c].style.opacity = opB.toFixed(3);
+        els.badges[r][c].style.transform = `scale(${(0.45 + 0.55 * pB).toFixed(4)})`;
+      }
+    }
+
+    // 2.6 - 4.1s: 横向高亮「免税额度」红条
+    const hotQuota = t >= 2.65 && t < 4.35;
+    els.qs.forEach(q => q.classList.toggle("is-hot", hotQuota));
+
+    // 4.2 - 6.8s: 3D 侧倾视角 + 纵向三列奶油柠檬黄光柱逐列铺满（横向比较 -> 纵向看共性）
+    const pTilt = easeInOutCubic((t - 4.10) / 0.95) - easeInOutCubic((t - 6.45) / 0.75) * 0.85;
+    els.matrixBoard.style.transform = `rotateY(${(-9 * pTilt).toFixed(2)}deg) rotateX(${(2 * pTilt).toFixed(2)}deg)`;
+
+    const colsActive = t >= 4.45;
+    els.colGlowLayer.style.opacity = colsActive ? "1" : "0";
+    els.matrixBoard.classList.toggle("cols-lit", t >= 4.85);
+    for (let c = 0; c < 3; c++) {
+      const pCol = easeOutCubic((t - (4.45 + c * 0.24)) / 0.48);
+      els.cgs[c].style.opacity = pCol.toFixed(3);
+      els.cgs[c].style.transform = `scaleY(${pCol.toFixed(4)})`;
+    }
+
+    if (t < 2.65) els.subPreview.textContent = "咱们刚才说的这些免税渠道";
+    else if (t < 4.35) els.subPreview.textContent = "共同点一：都是有免税额度的";
+    else els.subPreview.textContent = `共同点二：这三种税全部都${state.badgeText}`;
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) { window.addEventListener("resize", fit); fit(); }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+  applyConfig();
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); } else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = (now - lastTs) / 1000; lastTs = now;
+    if (state.playing) {
+      let next = state.t + dt; if (next > DURATION) next = 0;
+      renderAt(next);
+      if (window.parent && window.parent !== window) window.parent.postMessage({ type: "timeUpdate", t: state.t, duration: DURATION }, "*");
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") { Object.assign(state, msg.params || {}); applyConfig(); renderAt(state.t); }
+    else if (msg.type === "seek") { state.playing = false; renderAt(Number(msg.t) || 0); }
+    else if (msg.type === "setPlaying") { state.playing = !!msg.playing; lastTs = performance.now(); }
+    else if (msg.type === "replay") { state.playing = true; state.t = 0; lastTs = performance.now(); renderAt(0); }
+  });
+
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-A3", duration: DURATION };
+})();
+</script>
+</body>
+</html>

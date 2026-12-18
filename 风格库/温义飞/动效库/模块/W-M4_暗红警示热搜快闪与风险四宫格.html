@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>W-M4 暗红警示热搜快闪与风险四宫格（温义飞开头）</title>
+<link rel="stylesheet" href="../../皮肤基线.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #0a0304; overflow: hidden; }
+  .viewport-shell { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage {
+    width: 1080px; height: 1920px;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate;
+    transform-origin: center center;
+    color: #FFFFFF;
+    font-family: var(--wyf-font-serif);
+  }
+
+  /* 顶部警示主标 */
+  .alert-header {
+    position: absolute; left: 108px; right: 108px; top: 270px;
+    text-align: center;
+  }
+  .alert-kicker {
+    display: inline-block;
+    font: 700 32px/1 var(--wyf-font-sans);
+    letter-spacing: 5px;
+    color: #FF9C96;
+    border: 1.5px solid rgba(214, 43, 43, 0.6);
+    background: rgba(214, 43, 43, 0.16);
+    padding: 10px 26px; border-radius: 6px;
+    margin-bottom: 24px;
+  }
+  .alert-title {
+    font: 900 104px/1.12 var(--wyf-font-serif);
+    color: #FFFFFF;
+    text-shadow: 0 8px 34px rgba(214, 43, 43, 0.45);
+    letter-spacing: 4px;
+  }
+
+  /* 阶段一：白底红条热搜卡片快闪（0.8..3.2s） */
+  .news-stack {
+    position: absolute; left: 132px; right: 132px; top: 590px; height: 680px;
+  }
+  .news-card {
+    position: absolute; inset: 0;
+    background: #F4F2EE;
+    border-radius: 14px;
+    padding: 46px 48px;
+    color: #181818;
+    box-shadow: 0 32px 70px rgba(0,0,0,0.65);
+    display: flex; flex-direction: column; justify-content: center;
+    opacity: 0;
+  }
+  .news-source {
+    font: 700 28px/1 var(--wyf-font-sans);
+    color: #6E6A63; letter-spacing: 2px;
+    border-bottom: 2px solid #DDD8CE; padding-bottom: 18px; margin-bottom: 34px;
+  }
+  .news-banner {
+    display: inline-block;
+    background: #C92A2A;
+    color: #FFFFFF;
+    font: 900 72px/1.15 var(--wyf-font-sans);
+    padding: 18px 26px;
+    border-radius: 8px;
+    margin-bottom: 28px;
+    letter-spacing: 2px;
+  }
+  .news-excerpt {
+    font: 500 36px/1.5 var(--wyf-font-sans);
+    color: #3D3A35;
+  }
+
+  /* 阶段二：暗红虚线 2x2 风险四宫格（3.3..6.8s） */
+  .risk-grid {
+    position: absolute; left: 132px; right: 132px; top: 580px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 26px;
+    opacity: 0;
+  }
+  .risk-cell {
+    background: linear-gradient(160deg, rgba(46, 12, 14, 0.88), rgba(20, 6, 8, 0.94));
+    border: 2px dashed rgba(214, 43, 43, 0.62);
+    border-radius: 16px;
+    padding: 44px 32px;
+    text-align: center;
+    box-shadow: inset 0 0 40px rgba(214, 43, 43, 0.14);
+    opacity: 0;
+  }
+  .risk-code {
+    font: 700 26px/1 var(--wyf-font-num);
+    color: #FF8C86; letter-spacing: 3px; margin-bottom: 16px;
+  }
+  .risk-name {
+    font: 900 74px/1.1 var(--wyf-font-serif);
+    color: #FFFFFF;
+    margin-bottom: 14px;
+  }
+  .risk-sub {
+    font: 500 28px/1.3 var(--wyf-font-sans);
+    color: #D8B4B2;
+  }
+
+  .stage.is-chatcut .wyf-sub-preview { display: none; }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage wyf-alert-grid" id="stage">
+    <div class="alert-header" id="alertHeader">
+      <div class="alert-kicker" id="alertKicker">打破历史纪录</div>
+      <div class="alert-title" id="alertTitle">极端反常正在集中爆发</div>
+    </div>
+
+    <!-- 阶段一：热搜三连快闪 -->
+    <div class="news-stack" id="newsStack"></div>
+
+    <!-- 阶段二：2x2 风险四宫格 -->
+    <div class="risk-grid" id="riskGrid"></div>
+
+    <div class="wyf-sub-preview" id="subPreview">很多地方的高温竟然还逼近 30 度</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (isChatCut ? root.querySelector("#stage") : document.getElementById("stage"));
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  /*__PARAMS_START__*/
+  const PARAMS = {
+    kicker: "打破历史纪录",
+    title: "极端反常正在集中爆发",
+    news: [
+      { source: "气象快讯 · 12月初", banner: "长沙高温近 30°", excerpt: "午后回暖异常，6 日最高温直逼 29℃，打破同期气象观测纪录。" },
+      { source: "天气报道 · 华南地区", banner: "南方暖到近 30°", excerpt: "多地气温反常冲高，马上进入大雪节气街头依然短袖出行。" },
+      { source: "中国天气网 · 实况监测", banner: "高温逼近 30°", excerpt: "福州、南昌、广州同期罕见高温，紧随其后的却是断崖式降温。" }
+    ],
+    risks: [
+      { code: "RISK 01", name: "高温", sub: "打破同期极值" },
+      { code: "RISK 02", name: "暴雨", sub: "局部极端降水" },
+      { code: "RISK 03", name: "台风", sub: "路径与强度异常" },
+      { code: "RISK 04", name: "干旱", sub: "波及粮食与能源" }
+    ],
+    subs: [
+      [0, 3.2, "结果很多地方的高温竟然还逼近 30 度"],
+      [3.2, 6.8, "高温、暴雨、台风、干旱等极端风险集中出现"]
+    ]
+  };
+  /*__PARAMS_END__*/
+
+  const DURATION = 6.8;
+  const state = { ...PARAMS, t: 0, playing: true };
+  const $ = id => (isChatCut ? root.querySelector("#" + id) : document.getElementById(id));
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const easeOutCubic = x => 1 - Math.pow(1 - clamp01(x), 3);
+
+  function applyConfig() {
+    $("alertKicker").textContent = state.kicker;
+    $("alertTitle").textContent = state.title;
+    $("newsStack").innerHTML = state.news.map((n, i) => `
+      <div class="news-card" id="nc-${i}" style="transform:rotate(${(i - 1) * 1.4}deg);">
+        <div class="news-source">${n.source}</div>
+        <div class="news-banner">${n.banner}</div>
+        <div class="news-excerpt">${n.excerpt}</div>
+      </div>
+    `).join("");
+    $("riskGrid").innerHTML = state.risks.map((r, i) => `
+      <div class="risk-cell" id="rc-${i}">
+        <div class="risk-code">${r.code}</div>
+        <div class="risk-name">${r.name}</div>
+        <div class="risk-sub">${r.sub}</div>
+      </div>
+    `).join("");
+  }
+
+  function renderAt(tSec) {
+    const t = Math.max(0, Math.min(DURATION, tSec));
+    state.t = t;
+
+    const pHead = easeOutCubic(t / 0.45);
+    $("alertHeader").style.opacity = pHead.toFixed(3);
+
+    // 阶段一：0.6 - 3.1s 三张新闻卡片 0.65s 节奏极速快闪
+    const pNewsOut = easeOutCubic((t - 3.0) / 0.35);
+    $("newsStack").style.opacity = (1 - pNewsOut).toFixed(3);
+    state.news.forEach((_, i) => {
+      const card = $("nc-" + i);
+      const start = 0.55 + i * 0.72;
+      const p = easeOutCubic((t - start) / 0.22);
+      card.style.opacity = p.toFixed(3);
+      card.style.transform = `translateY(${((1 - p) * 42).toFixed(1)}px) rotate(${(i - 1) * 1.4}deg) scale(${(0.92 + 0.08 * p).toFixed(4)})`;
+    });
+
+    // 阶段二：3.35 - 6.8s 四宫格风险逐格点亮
+    const pGrid = easeOutCubic((t - 3.35) / 0.3);
+    $("riskGrid").style.opacity = pGrid.toFixed(3);
+    state.risks.forEach((_, i) => {
+      const cell = $("rc-" + i);
+      const p = easeOutCubic((t - (3.5 + i * 0.35)) / 0.35);
+      cell.style.opacity = p.toFixed(3);
+      cell.style.transform = `translateY(${((1 - p) * 28).toFixed(1)}px)`;
+    });
+
+    let sub = "";
+    for (const [a, b, txt] of state.subs) { if (t >= a && t <= b) { sub = txt; break; } }
+    $("subPreview").textContent = sub;
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) { window.addEventListener("resize", fit); fit(); }
+
+  applyConfig();
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); } else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = (now - lastTs) / 1000; lastTs = now;
+    if (state.playing) {
+      let next = state.t + dt; if (next > DURATION) next = 0;
+      renderAt(next);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "W-M4", duration: DURATION };
+})();
+</script>
+</body>
+</html>

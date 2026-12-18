@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-B4 暗色三竖卡与 3D 机械翻牌算账（1:1 复刻 M04）</title>
+<link rel="stylesheet" href="../../皮肤基线.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #040507; overflow: hidden;
+  }
+  .viewport-shell {
+    position: relative; width: 100vw; height: 100vh; overflow: hidden;
+  }
+  .stage {
+    width: 1080px; height: 1920px;
+    flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate;
+    transform-origin: center center;
+    background: #050608;
+    color: #FFFFFF;
+    font-family: "PingFang SC", "HarmonyOS Sans SC", sans-serif;
+  }
+
+  /* 全屏极黑点阵网格（1:1 对标 M04 细腻点阵） */
+  .bg-dots {
+    position: absolute; inset: 0; z-index: 0;
+    background:
+      radial-gradient(rgba(255, 255, 255, 0.22) 1.25px, transparent 1.25px),
+      #040507;
+    background-size: 26px 26px;
+    opacity: 0.72;
+  }
+  /* 中央微弱细框线界定展示台（严格落在安全区内） */
+  .inner-frame {
+    position: absolute;
+    left: 108px; top: 234px; width: 864px; height: 1296px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: radial-gradient(ellipse at 50% 35%, rgba(16, 20, 32, 0.65), rgba(5, 6, 8, 0.88) 76%);
+    z-index: 1;
+  }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.75);
+    pointer-events: none; z-index: 90; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* 顶部三张暗宝石竖卡 */
+  .cards-row {
+    position: absolute;
+    left: 134px; right: 134px; top: 268px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+    z-index: 15;
+  }
+  .tax-col {
+    display: flex; flex-direction: column; align-items: center; gap: 22px;
+  }
+  .tax-card {
+    position: relative;
+    width: 100%; height: 326px;
+    border-radius: 14px;
+    padding: 34px 14px 26px;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    overflow: hidden;
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 18px 34px rgba(0, 0, 0, 0.65);
+    transition: filter 0.35s ease, opacity 0.35s ease;
+  }
+  /* 三卡各自独立深邃暗宝石底色 + 底部工程微网格 */
+  .tax-card--0 {
+    background:
+      linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(160deg, #1A142D 0%, #241942 52%, #141026 100%);
+    background-size: 22px 22px, 22px 22px, 100% 100%;
+    border-color: rgba(168, 148, 255, 0.30);
+  }
+  .tax-card--1 {
+    background:
+      linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(160deg, #131830 0%, #1C254B 52%, #0F1426 100%);
+    background-size: 22px 22px, 22px 22px, 100% 100%;
+    border-color: rgba(128, 158, 255, 0.30);
+  }
+  .tax-card--2 {
+    background:
+      linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(160deg, #102124 0%, #173338 52%, #0D191B 100%);
+    background-size: 22px 22px, 22px 22px, 100% 100%;
+    border-color: rgba(112, 210, 214, 0.30);
+  }
+
+  /* 欧式四角折线内雕花框（1:1 复刻 M04 卡内花边） */
+  .card-ornament {
+    position: absolute; inset: 10px;
+    pointer-events: none;
+    color: rgba(255, 255, 255, 0.22);
+  }
+
+  /* 激活态：柔和奶油柠檬黄发光（1:1 对标原片 M04 亮黄卡） */
+  .tax-card.is-lit {
+    background:
+      linear-gradient(rgba(40, 44, 12, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(40, 44, 12, 0.045) 1px, transparent 1px),
+      linear-gradient(162deg, #F8F7BA 0%, var(--xl-lit-card, #EAE682) 60%, #DCDA6E 100%) !important;
+    background-size: 22px 22px, 22px 22px, 100% 100% !important;
+    border-color: #FFFDD4 !important;
+    box-shadow: 0 0 34px rgba(242, 238, 128, 0.36), 0 18px 34px rgba(0, 0, 0, 0.65);
+  }
+  .tax-card.is-lit .card-ornament { color: rgba(45, 50, 14, 0.28); }
+  .tax-card.is-lit .tax-title { color: #3D4214; text-shadow: none; }
+  .tax-card.is-lit .tax-en { color: rgba(61, 66, 20, 0.68); }
+  .tax-card.is-lit .tax-icon { color: #3C4214; }
+
+  /* 收尾压暗灰化态（原片：关税几乎可忽略） */
+  .tax-card.is-dimmed {
+    filter: grayscale(1) brightness(0.55);
+    opacity: 0.62;
+  }
+
+  .tax-title {
+    font: 400 50px/1.15 "XLGuanHei", var(--xl-font-sub);
+    color: #DCE3F2;
+    letter-spacing: 3px;
+    text-align: center;
+  }
+  .tax-en {
+    margin-top: 6px;
+    font: 500 15px/1.2 var(--xl-font-sans);
+    color: rgba(210, 220, 240, 0.56);
+    text-align: center;
+    letter-spacing: 0.4px;
+  }
+  .tax-icon {
+    width: 112px; height: 112px;
+    color: rgba(215, 226, 248, 0.85);
+  }
+
+  /* 机械翻牌器（带 3D rotateX 翻转动画与中缝金属轴） */
+  .flip-counter {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 11px 7px 10px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #27292F 0%, #191B20 100%);
+    border: 1.5px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255,255,255,0.14);
+    perspective: 420px;
+  }
+  .flip-counter.is-dimmed {
+    opacity: 0.42;
+    filter: grayscale(1);
+  }
+  .flip-prefix {
+    font: 600 26px/1 "PingFang SC", sans-serif;
+    color: rgba(255, 255, 255, 0.72);
+    margin-right: 2px;
+  }
+  .flip-cell {
+    position: relative;
+    width: 44px; height: 58px;
+    border-radius: 6px;
+    background: #14161A;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.8);
+    overflow: hidden;
+  }
+  .flip-half {
+    position: absolute; left: 0; right: 0; height: 50%;
+    overflow: hidden;
+    display: flex; justify-content: center;
+    font: 700 48px/58px var(--xl-font-flip);
+    color: #F2F4F8;
+  }
+  .flip-half--top {
+    top: 0; align-items: flex-start;
+    background: linear-gradient(180deg, #2E3138 0%, #22252C 100%);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.85);
+  }
+  .flip-half--bot {
+    bottom: 0; align-items: flex-end;
+    background: linear-gradient(180deg, #1B1E24 0%, #262A32 100%);
+  }
+  .flip-half--bot span { transform: translateY(0px); line-height: 58px; }
+  /* 正在 3D 翻落的金属叶瓣 */
+  .flip-leaf {
+    position: absolute; left: 0; right: 0; top: 0; height: 50%;
+    overflow: hidden;
+    transform-origin: 50% 100%;
+    backface-visibility: hidden;
+    display: flex; justify-content: center; align-items: flex-start;
+    font: 700 48px/58px var(--xl-font-flip);
+    color: #FFFFFF;
+    background: linear-gradient(180deg, #353942 0%, #23262E 100%);
+    border-bottom: 1px solid rgba(0,0,0,0.75);
+    z-index: 3;
+  }
+
+  /* 指向箭头 SVG（原片样式：利落白灰实线 + 三角尖头） */
+  .arrows-svg {
+    position: absolute;
+    left: 134px; top: 690px; width: 812px; height: 146px;
+    z-index: 12; pointer-events: none;
+  }
+
+  /* 底部左右分屏：左侧纯写实商品图+两行翻牌 | 右侧 3:4 竖卡主讲人 */
+  .bottom-split {
+    position: absolute;
+    left: 134px; right: 134px; top: 836px;
+    height: 536px;
+    display: grid;
+    grid-template-columns: 386px 396px;
+    justify-content: space-between;
+    align-items: start;
+    z-index: 15;
+  }
+
+  .product-col {
+    display: flex; flex-direction: column; align-items: center;
+    padding-top: 8px;
+  }
+  /* 写实立体瓶身 + 顶部白光晕（完全去掉 PPT 框，1:1 复刻原片纯净实体感） */
+  .product-hero {
+    position: relative;
+    width: 340px; height: 318px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 22px;
+  }
+  .product-glow {
+    position: absolute; inset: 16px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.22) 0%, transparent 68%);
+    filter: blur(18px);
+    z-index: 0;
+  }
+  .product-visual {
+    position: relative; z-index: 2;
+    width: 286px; height: 286px;
+    filter: drop-shadow(0 20px 26px rgba(0, 0, 0, 0.72));
+  }
+
+  .ledger-stack {
+    display: flex; flex-direction: column; gap: 14px;
+    width: 100%; align-items: center;
+  }
+  .ledger-line {
+    display: flex; align-items: center; gap: 10px;
+    opacity: 0; transform: translateY(16px);
+  }
+  .ledger-tag {
+    width: 96px; height: 72px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #27292F 0%, #191B20 100%);
+    border: 1.5px solid rgba(255, 255, 255, 0.24);
+    display: flex; align-items: center; justify-content: center;
+    font: 400 34px/1 "XLGuanHei", var(--xl-font-sub);
+    color: #E8ECF4;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.6);
+  }
+
+  /* 右侧 3:4 竖卡主讲人（1:1 复刻原片细白微框圆角卡片） */
+  .pip-vertical {
+    width: 396px; height: 526px;
+    border-radius: 24px;
+    overflow: hidden;
+    border: 2px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 22px 44px rgba(0, 0, 0, 0.72);
+    background: #14171D;
+  }
+  .pip-vertical img {
+    width: 100%; height: 100%;
+    object-fit: cover; object-position: 50% 34%;
+  }
+  .stage.is-chatcut .pip-vertical img { opacity: 0; }
+  .stage.is-chatcut .pip-vertical { background: transparent; }
+  .stage.is-chatcut .sub-preview { display: none; }
+
+  .sub-preview {
+    position: absolute; left: 50%; top: 1428px; transform: translateX(-50%);
+    max-width: 840px; white-space: nowrap; text-align: center;
+    font: 400 54px/1.18 "XLGuanHei", "PingFang SC", sans-serif; color: #FFFFFF;
+    letter-spacing: 1px;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.88), 0 2px 18px rgba(0,0,0,0.55);
+    z-index: 40;
+  }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="bg-dots"></div>
+    <div class="inner-frame"></div>
+    <div class="safe-guide"></div>
+
+    <!-- 顶部三张暗宝石微雕竖卡 -->
+    <div class="cards-row">
+      <!-- 卡 0：增值税 -->
+      <div class="tax-col">
+        <div class="tax-card tax-card--0" id="card0">
+          <svg class="card-ornament" viewBox="0 0 220 300" fill="none" stroke="currentColor" stroke-width="1.3">
+            <path d="M14 2 H206 Q206 14 218 14 V286 Q206 286 206 298 H14 Q14 286 2 286 V14 Q14 14 14 2 Z"/>
+          </svg>
+          <div>
+            <div class="tax-title" id="t0">增值税</div>
+            <div class="tax-en" id="e0">Value-Added Tax</div>
+          </div>
+          <svg class="tax-icon" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M26 14 h36 v42 l-6 -4 l-6 4 l-6 -4 l-6 4 l-6 -4 l-6 4 z"/>
+            <line x1="34" y1="26" x2="54" y2="26"/>
+            <line x1="34" y1="34" x2="48" y2="34"/>
+            <circle cx="40" cy="44" r="2.5"/><circle cx="50" cy="48" r="2.5"/><line x1="40" y1="49" x2="50" y2="43"/>
+            <ellipse cx="28" cy="70" rx="12" ry="4.5"/><path d="M16 70 v6 c0 2.5 5.4 4.5 12 4.5 s12 -2 12 -4.5 v-6"/>
+            <path d="M16 76 v6 c0 2.5 5.4 4.5 12 4.5 s12 -2 12 -4.5 v-6"/>
+            <rect x="48" y="68" width="7" height="14" rx="1.5"/>
+            <rect x="58" y="62" width="7" height="20" rx="1.5"/>
+            <rect x="68" y="54" width="7" height="28" rx="1.5"/>
+            <path d="M48 62 L73 46 m-6 0 h6 v6"/>
+          </svg>
+        </div>
+        <div class="flip-counter" id="flip0" style="opacity:0;"></div>
+      </div>
+
+      <!-- 卡 1：消费税 -->
+      <div class="tax-col">
+        <div class="tax-card tax-card--1" id="card1">
+          <svg class="card-ornament" viewBox="0 0 220 300" fill="none" stroke="currentColor" stroke-width="1.3">
+            <path d="M14 2 H206 Q206 14 218 14 V286 Q206 286 206 298 H14 Q14 286 2 286 V14 Q14 14 14 2 Z"/>
+          </svg>
+          <div>
+            <div class="tax-title" id="t1">消费税</div>
+            <div class="tax-en" id="e1">Consumption Tax</div>
+          </div>
+          <svg class="tax-icon" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="16" y="42" width="28" height="36" rx="4"/>
+            <rect x="23" y="34" width="14" height="8" rx="1.5"/>
+            <rect x="26" y="28" width="8" height="6"/>
+            <rect x="22" y="52" width="16" height="16" rx="2"/>
+            <path d="M52 24 h10 v14 l4 6 v34 h-18 v-34 l4 -6 z"/>
+            <line x1="52" y1="31" x2="62" y2="31"/>
+            <circle cx="66" cy="64" r="13"/>
+            <polyline points="66 57 66 64 71 67"/>
+            <path d="M60 44 h12 v7 h-12 z M60 77 h12 v7 h-12 z"/>
+          </svg>
+        </div>
+        <div class="flip-counter" id="flip1" style="opacity:0;"></div>
+      </div>
+
+      <!-- 卡 2：关税 -->
+      <div class="tax-col">
+        <div class="tax-card tax-card--2" id="card2">
+          <svg class="card-ornament" viewBox="0 0 220 300" fill="none" stroke="currentColor" stroke-width="1.3">
+            <path d="M14 2 H206 Q206 14 218 14 V286 Q206 286 206 298 H14 Q14 286 2 286 V14 Q14 14 14 2 Z"/>
+          </svg>
+          <div>
+            <div class="tax-title" id="t2">关税</div>
+            <div class="tax-en" id="e2">Tariff</div>
+          </div>
+          <svg class="tax-icon" viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="48" cy="40" r="24"/>
+            <ellipse cx="48" cy="40" rx="11" ry="24"/>
+            <line x1="24" y1="40" x2="72" y2="40"/>
+            <path d="M28 28 q20 8 40 0 M28 52 q20 -8 40 0"/>
+            <rect x="20" y="54" width="44" height="22" rx="2" fill="currentColor" fill-opacity="0.12"/>
+            <line x1="30" y1="54" x2="30" y2="76"/><line x1="40" y1="54" x2="40" y2="76"/><line x1="50" y1="54" x2="50" y2="76"/>
+            <path d="M16 78 h64 l-4 6 h-56 z"/>
+          </svg>
+        </div>
+        <div class="flip-counter" id="flip2" style="opacity:0;"></div>
+      </div>
+    </div>
+
+    <!-- 1:1 原片指向箭头（从左下方实物指向三张税卡） -->
+    <svg class="arrows-svg" viewBox="0 0 812 146" fill="none">
+      <g id="arrG0" opacity="0">
+        <path id="arr0" d="M188 134 L126 16" stroke="#C8CCD4" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="145" stroke-dashoffset="145"/>
+        <path id="head0" d="M114 34 L125 14 L144 26" stroke="#C8CCD4" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
+      </g>
+      <g id="arrG1" opacity="0">
+        <path id="arr1" d="M282 134 L402 18" stroke="#C8CCD4" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="175" stroke-dashoffset="175"/>
+        <path id="head1" d="M380 18 L404 16 L402 40" stroke="#C8CCD4" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
+      </g>
+      <g id="arrG2" opacity="0">
+        <path id="arr2" d="M386 134 L676 18" stroke="#C8CCD4" stroke-width="6.5" stroke-linecap="round" stroke-dasharray="320" stroke-dashoffset="320"/>
+        <path id="head2" d="M654 12 L678 17 L666 40" stroke="#C8CCD4" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" opacity="0"/>
+      </g>
+    </svg>
+
+    <!-- 底部左右分屏 -->
+    <div class="bottom-split">
+      <div class="product-col">
+        <div class="product-hero">
+          <div class="product-glow"></div>
+          <!-- 高质感写实商品实物槽（可用参数 productImg 替换任意透明 PNG 实物图） -->
+          <img id="productImgEl" class="product-visual" style="display:none; object-fit:contain;" alt="商品实物" />
+          <svg id="productSvgFallback" class="product-visual" viewBox="0 0 300 300">
+            <defs>
+              <linearGradient id="lidGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#D4D7DC"/>
+                <stop offset="22%" stop-color="#FFFFFF"/>
+                <stop offset="52%" stop-color="#ECEEF2"/>
+                <stop offset="82%" stop-color="#C8CCD2"/>
+                <stop offset="100%" stop-color="#A8ADB6"/>
+              </linearGradient>
+              <linearGradient id="jarGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#C9CCD1"/>
+                <stop offset="20%" stop-color="#F8F9FB"/>
+                <stop offset="48%" stop-color="#FFFFFF"/>
+                <stop offset="84%" stop-color="#D7DAE0"/>
+                <stop offset="100%" stop-color="#B0B5BE"/>
+              </linearGradient>
+              <linearGradient id="goldLabel" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#C9AD8E"/>
+                <stop offset="50%" stop-color="#B2916F"/>
+                <stop offset="100%" stop-color="#9A7958"/>
+              </linearGradient>
+            </defs>
+            <!-- 瓷白顶盖 -->
+            <path d="M36 66 Q36 28 150 28 Q264 28 264 66 L264 114 L36 114 Z" fill="url(#lidGrad)"/>
+            <ellipse cx="150" cy="42" rx="92" ry="8" fill="#FFFFFF" opacity="0.55"/>
+            <rect x="34" y="112" width="232" height="5" fill="#9A9FA8"/>
+            <!-- 瓷白瓶身 -->
+            <path d="M34 117 L266 117 L266 244 Q266 266 242 268 L58 268 Q34 266 34 244 Z" fill="url(#jarGrad)"/>
+            <!-- 品牌标语 -->
+            <text x="150" y="146" text-anchor="middle" fill="#4A4D52" font-family="Helvetica Neue, sans-serif" font-size="13" letter-spacing="2.2" id="jarBrandTop">PREMIUM EDITION</text>
+            <path d="M74 164 Q150 158 226 164 L222 206 Q150 212 78 206 Z" fill="url(#goldLabel)" opacity="0.88"/>
+            <text x="150" y="193" text-anchor="middle" fill="#234133" font-family="Georgia, serif" font-size="27" font-weight="700" letter-spacing="3" id="jarBrandMain">LA MER</text>
+            <text x="150" y="232" text-anchor="middle" fill="#5B5E64" font-family="Georgia, serif" font-size="13" letter-spacing="0.8" id="jarBrandSub">moisturizing cream</text>
+            <text x="150" y="249" text-anchor="middle" fill="#777A80" font-family="Georgia, serif" font-size="11.5" font-style="italic">crème régénération intense</text>
+          </svg>
+        </div>
+
+        <div class="ledger-stack">
+          <div class="ledger-line" id="ledgerLine1">
+            <div class="ledger-tag" id="row1Label">售价</div>
+            <div class="flip-counter" id="flipTotal1"></div>
+          </div>
+          <div class="ledger-line" id="ledgerLine2">
+            <div class="ledger-tag" id="row2Label">进价</div>
+            <div class="flip-counter" id="flipTotal2"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pip-vertical">
+        <img src="../../../../稳就业工程/动效_v2/01-03_破冰开场/assets/koubo_01.jpg" alt="主讲人 3:4 竖卡" />
+      </div>
+    </div>
+
+    <div class="sub-preview" id="subPreview">大头反而是增值税和消费税</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById ? root.getElementById("stage") : null) || document.getElementById("stage");
+  if (!stage) return;
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  const DURATION = 10.0;
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/
+{
+  "t0": "增值税",
+  "e0": "Value-Added Tax",
+  "v0": 345,
+  "t1": "消费税",
+  "e1": "Consumption Tax",
+  "v1": 160,
+  "t2": "关税",
+  "e2": "Tariff",
+  "v2": 9,
+  "brandName": "LA MER",
+  "row1Label": "售价",
+  "total1": 3395,
+  "row2Label": "进价",
+  "total2": 900,
+  "prefix": "¥",
+  "accent": "#EAE682"
+}
+  /*__PARAMS_END__*/;
+  const state = Object.assign({}, DEFAULT_PARAMS, {
+    showSafe: false,
+    playing: true,
+    t: 0
+  });
+
+  const els = {
+    cards: [0,1,2].map(i => stage.querySelector("#card" + i)),
+    flips: [0,1,2].map(i => stage.querySelector("#flip" + i)),
+    arrG: [0,1,2].map(i => stage.querySelector("#arrG" + i)),
+    arrs: [0,1,2].map(i => stage.querySelector("#arr" + i)),
+    heads: [0,1,2].map(i => stage.querySelector("#head" + i)),
+    ts: [0,1,2].map(i => stage.querySelector("#t" + i)),
+    es: [0,1,2].map(i => stage.querySelector("#e" + i)),
+    ledgerLine1: stage.querySelector("#ledgerLine1"),
+    ledgerLine2: stage.querySelector("#ledgerLine2"),
+    row1Label: stage.querySelector("#row1Label"),
+    row2Label: stage.querySelector("#row2Label"),
+    flipTotal1: stage.querySelector("#flipTotal1"),
+    flipTotal2: stage.querySelector("#flipTotal2"),
+    jarBrandMain: stage.querySelector("#jarBrandMain"),
+    subPreview: stage.querySelector("#subPreview")
+  };
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutCubic(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 3); }
+
+  /* 真实 3D 上下翻牌渲染（根据小数进位计算当前翻落叶瓣角度） */
+  function renderFlip3D(container, targetVal, progress, digits) {
+    const curFloat = Math.max(0, targetVal * progress);
+    const curInt = Math.floor(curFloat);
+    const nextInt = Math.min(Math.round(targetVal), curInt + 1);
+    const frac = curFloat - curInt;
+
+    const strCur = String(curInt).padStart(digits, "0").slice(-digits);
+    const strNext = String(nextInt).padStart(digits, "0").slice(-digits);
+
+    let html = `<span class="flip-prefix">${state.prefix}</span>`;
+    for (let i = 0; i < digits; i++) {
+      const chCur = strCur[i];
+      const chNext = strNext[i];
+      const isFlipping = chCur !== chNext && progress < 0.995 && frac > 0.05;
+      const deg = isFlipping ? -Math.min(90, frac * 115) : 0;
+      html += `
+        <div class="flip-cell">
+          <div class="flip-half flip-half--top"><span>${isFlipping ? chNext : chCur}</span></div>
+          <div class="flip-half flip-half--bot"><span>${chCur}</span></div>
+          ${isFlipping ? `<div class="flip-leaf" style="transform:rotateX(${deg.toFixed(1)}deg);"><span>${chCur}</span></div>` : ""}
+        </div>`;
+    }
+    container.innerHTML = html;
+  }
+
+  function applyConfig() {
+    stage.style.setProperty("--xl-lit-card", state.accent === "#F4C95D" ? "#EAE682" : state.accent);
+    stage.classList.toggle("show-safe", !!state.showSafe);
+    els.ts[0].textContent = state.t0; els.es[0].textContent = state.e0;
+    els.ts[1].textContent = state.t1; els.es[1].textContent = state.e1;
+    els.ts[2].textContent = state.t2; els.es[2].textContent = state.e2;
+    els.row1Label.textContent = state.row1Label;
+    els.row2Label.textContent = state.row2Label;
+    els.jarBrandMain.textContent = state.brandName || "LA MER";
+  }
+
+  function renderAt(tSec) {
+    const t = Math.max(0, Math.min(DURATION, tSec));
+    state.t = t;
+
+    // 1. 底部售价(0.5s) -> 进价(1.4s) 依次滑入并 3D 翻牌
+    const pL1 = easeOutCubic((t - 0.5) / 0.45);
+    els.ledgerLine1.style.opacity = pL1.toFixed(3);
+    els.ledgerLine1.style.transform = `translateY(${((1 - pL1) * 18).toFixed(1)}px)`;
+    renderFlip3D(els.flipTotal1, Number(state.total1) || 0, easeOutCubic((t - 0.6) / 0.85), 4);
+
+    const pL2 = easeOutCubic((t - 1.5) / 0.45);
+    els.ledgerLine2.style.opacity = pL2.toFixed(3);
+    els.ledgerLine2.style.transform = `translateY(${((1 - pL2) * 18).toFixed(1)}px)`;
+    renderFlip3D(els.flipTotal2, Number(state.total2) || 0, easeOutCubic((t - 1.6) / 0.80), 4);
+
+    // 2. 1:1 复刻原片 M04 顺序：先右卡关税(2.6s) -> 中卡消费税(4.3s) -> 左卡增值税(6.0s) -> 收尾亮两张大头压暗右卡(7.9s)
+    const vals = [Number(state.v0) || 0, Number(state.v1) || 0, Number(state.v2) || 0];
+    const starts = [6.0, 4.3, 2.6]; // 左、中、右各自出场时间
+    const arrLens = [145, 175, 320];
+    const isFinalSummary = t >= 7.9;
+
+    for (let i = 0; i < 3; i++) {
+      const st = starts[i];
+      const activeWindow = (i === 2 && t >= 2.6 && t < 4.3)
+        || (i === 1 && t >= 4.3 && t < 6.0)
+        || (i === 0 && t >= 6.0 && t < 7.6);
+      const litNow = isFinalSummary ? (i === 0 || i === 1) : activeWindow;
+      const dimmedNow = isFinalSummary && i === 2;
+
+      els.cards[i].classList.toggle("is-lit", litNow);
+      els.cards[i].classList.toggle("is-dimmed", dimmedNow);
+
+      const pFlipAppear = easeOutCubic((t - st) / 0.28);
+      els.flips[i].style.opacity = pFlipAppear.toFixed(3);
+      els.flips[i].style.transform = `translateY(${((1 - pFlipAppear) * 14).toFixed(1)}px)`;
+      els.flips[i].classList.toggle("is-dimmed", dimmedNow);
+      renderFlip3D(els.flips[i], vals[i], easeOutCubic((t - st - 0.08) / 0.95), 3);
+
+      const pArr = easeOutCubic((t - st) / 0.42);
+      els.arrG[i].setAttribute("opacity", pArr > 0.01 ? (dimmedNow ? "0.28" : "1") : "0");
+      els.arrs[i].setAttribute("stroke-dashoffset", ((1 - pArr) * arrLens[i]).toFixed(1));
+      els.heads[i].setAttribute("opacity", pArr > 0.82 ? "1" : "0");
+    }
+
+    // 同步切换原片风格口播预览字幕
+    if (t < 1.5) els.subPreview.textContent = "专柜一瓶 3,000 块钱的面霜";
+    else if (t < 2.6) els.subPreview.textContent = "我们假设它的进口价是 900";
+    else if (t < 4.3) els.subPreview.textContent = `那${state.t2}就是 ${state.v2} 块钱`;
+    else if (t < 6.0) els.subPreview.textContent = `${state.t1}大概是 ${state.v1}`;
+    else if (t < 7.9) els.subPreview.textContent = `${state.t0}是 ${state.v0}`;
+    else els.subPreview.textContent = `大头反而是${state.t0}和${state.t1}`;
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) {
+    window.addEventListener("resize", fit);
+    fit();
+  }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+  applyConfig();
+  if (qs.has("t")) {
+    state.playing = false;
+    renderAt(Number(qs.get("t")) || 0);
+  } else {
+    renderAt(0);
+  }
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = (now - lastTs) / 1000;
+    lastTs = now;
+    if (state.playing) {
+      let next = state.t + dt;
+      if (next > DURATION) next = 0;
+      renderAt(next);
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "timeUpdate", t: state.t, duration: DURATION }, "*");
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") {
+      Object.assign(state, msg.params || {});
+      applyConfig();
+      renderAt(state.t);
+    } else if (msg.type === "seek") {
+      state.playing = false;
+      renderAt(Number(msg.t) || 0);
+    } else if (msg.type === "setPlaying") {
+      state.playing = !!msg.playing;
+      lastTs = performance.now();
+    } else if (msg.type === "replay") {
+      state.playing = true;
+      state.t = 0;
+      lastTs = performance.now();
+      renderAt(0);
+    }
+  });
+
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-B4", duration: DURATION };
+})();
+</script>
+</body>
+</html>

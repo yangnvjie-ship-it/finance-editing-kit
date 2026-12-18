@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>W-M2 深蓝网格大数滚数与 200:1 漏斗淘汰（温义飞开头）</title>
+<link rel="stylesheet" href="../../皮肤基线.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #040b10; overflow: hidden; }
+  .viewport-shell { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage {
+    width: 1080px; height: 1920px;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate;
+    transform-origin: center center;
+    background-color: var(--wyf-deep-blue);
+    color: #F4F8FB;
+    font-family: var(--wyf-font-serif);
+  }
+  /* 十字校准微标 */
+  .cross-dots {
+    position: absolute; inset: 0; pointer-events: none; opacity: 0.25;
+    background-image: radial-gradient(circle, rgba(92,225,230,0.55) 1.5px, transparent 1.5px);
+    background-size: 96px 96px;
+  }
+
+  /* 阶段一：大数滚数（0..3.6s） */
+  .phase-roll {
+    position: absolute; left: 108px; right: 108px; top: 380px;
+    text-align: center;
+  }
+  .roll-eyebrow {
+    display: inline-block;
+    font: 600 30px/1 var(--wyf-font-sans);
+    letter-spacing: 5px;
+    color: #9ED6E6;
+    padding: 10px 26px;
+    border: 1px solid rgba(92,225,230,0.34);
+    border-radius: 999px;
+    background: rgba(12, 34, 48, 0.72);
+    margin-bottom: 42px;
+  }
+  .roll-main {
+    display: flex; align-items: baseline; justify-content: center; gap: 10px;
+    font: 900 162px/1 var(--wyf-font-serif);
+    color: #FFFFFF;
+    text-shadow: 0 12px 42px rgba(92,225,230,0.28);
+    letter-spacing: -2px;
+  }
+  .roll-main .unit { font-size: 68px; color: #C5DCE6; font-weight: 700; }
+
+  .roll-sub-box {
+    margin: 56px auto 0;
+    width: 720px;
+    padding: 34px 36px;
+    border-top: 1px solid rgba(92,225,230,0.28);
+    border-bottom: 1px solid rgba(92,225,230,0.28);
+    background: linear-gradient(90deg, transparent, rgba(20, 56, 76, 0.55), transparent);
+  }
+  .roll-sub-label {
+    font: 500 28px/1 var(--wyf-font-sans);
+    color: #8FB2C2; letter-spacing: 3px; margin-bottom: 16px;
+  }
+  .roll-sub-val {
+    font: 900 94px/1 var(--wyf-font-serif);
+    color: var(--wyf-accent, #F0C46C);
+    text-shadow: 0 6px 26px rgba(240, 196, 108, 0.3);
+  }
+
+  /* 阶段二：200:1 漏斗淘汰（3.6..7.2s） */
+  .phase-funnel {
+    position: absolute; left: 108px; right: 108px; top: 270px; bottom: 440px;
+    display: flex; flex-direction: column; align-items: center;
+    opacity: 0; pointer-events: none;
+  }
+  .top-winner {
+    width: 210px; height: 270px;
+    border-radius: 16px;
+    border: 2.5px solid var(--wyf-cyan);
+    background: linear-gradient(155deg, #173F54 0%, #0A1D29 100%);
+    box-shadow: 0 0 50px rgba(92, 225, 230, 0.32), inset 0 1px 0 rgba(255,255,255,0.25);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  }
+  .top-winner .badge-one {
+    font: 700 84px/1 var(--wyf-font-num);
+    color: #FFFFFF;
+  }
+  .top-winner .badge-txt {
+    font: 600 28px/1 var(--wyf-font-sans);
+    color: var(--wyf-cyan);
+    letter-spacing: 2px;
+  }
+  .funnel-beam {
+    width: 3px; height: 220px;
+    background: linear-gradient(180deg, var(--wyf-cyan), rgba(92,225,230,0.12));
+    margin: 22px 0;
+    transform-origin: top center;
+  }
+  .funnel-ratio {
+    text-align: center;
+    margin-bottom: 30px;
+  }
+  .funnel-ratio .big {
+    font: 900 112px/1 var(--wyf-font-serif);
+    color: #FFFFFF;
+  }
+  .funnel-ratio .small {
+    font: 600 38px/1 var(--wyf-font-sans);
+    color: #9BB6C4; margin-left: 8px;
+  }
+  .micro-grid {
+    width: 780px;
+    display: grid; grid-template-columns: repeat(16, 1fr); gap: 8px;
+  }
+  .micro-cell {
+    height: 36px; border-radius: 4px;
+    background: rgba(130, 170, 192, 0.16);
+    border: 1px solid rgba(130, 170, 192, 0.18);
+  }
+  .micro-cell.lit {
+    background: rgba(92, 225, 230, 0.42);
+    border-color: var(--wyf-cyan);
+  }
+
+  .stage.is-chatcut .wyf-sub-preview { display: none; }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage wyf-cross-grid" id="stage">
+    <div class="cross-dots"></div>
+
+    <!-- 阶段一：大数滚数 -->
+    <div class="phase-roll" id="phaseRoll">
+      <div class="roll-eyebrow" id="eyebrow">今年前 8 个月 · 全国上线</div>
+      <div class="roll-main">
+        <span id="mainNum">0</span><span class="unit" id="mainUnit">部</span>
+      </div>
+      <div class="roll-sub-box" id="subBox">
+        <div class="roll-sub-label" id="subLabel">平均每天新增上线</div>
+        <div class="roll-sub-val"><span id="subNum">0</span><span id="subUnit" style="font-size:48px;margin-left:8px;">多部/天</span></div>
+      </div>
+    </div>
+
+    <!-- 阶段二：200:1 漏斗淘汰 -->
+    <div class="phase-funnel" id="phaseFunnel">
+      <div class="top-winner" id="topWinner">
+        <div class="badge-one" id="winNum">1</div>
+        <div class="badge-txt" id="winText">部被看见</div>
+      </div>
+      <div class="funnel-beam" id="funnelBeam"></div>
+      <div class="funnel-ratio">
+        <span class="big" id="baseNum">200</span><span class="small" id="baseLabel">部上线</span>
+      </div>
+      <div class="micro-grid" id="microGrid"></div>
+    </div>
+
+    <div class="wyf-sub-preview" id="subPreview">今年前 8 个月上线了 43 万部短剧</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (isChatCut ? root.querySelector("#stage") : document.getElementById("stage"));
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  /*__PARAMS_START__*/
+  const PARAMS = {
+    accent: "#F0C46C",
+    eyebrow: "今年前 8 个月 · 全国上线",
+    mainTarget: 430000,
+    mainUnit: "部",
+    subLabel: "平均每天新增上线",
+    subTarget: 1700,
+    subUnit: "多部/天",
+    winNum: "1",
+    winText: "部被看见",
+    baseNum: "200",
+    baseLabel: "部上线",
+    subs: [
+      [0, 1.9, "今年前 8 个月上线了 43 万部短剧"],
+      [1.9, 3.6, "平均下来一天 1700 多部"],
+      [3.6, 5.2, "但在这背后，每上线 200 部"],
+      [5.2, 7.2, "只有一部能被人看到"]
+    ]
+  };
+  /*__PARAMS_END__*/
+
+  const DURATION = 7.2;
+  const state = { ...PARAMS, t: 0, playing: true };
+  const $ = id => (isChatCut ? root.querySelector("#" + id) : document.getElementById(id));
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const easeOutCubic = x => 1 - Math.pow(1 - clamp01(x), 3);
+  const easeOutBack = x => { const t = clamp01(x), c1 = 1.70158, c3 = c1 + 1; return 1 + c3*Math.pow(t-1,3) + c1*Math.pow(t-1,2); };
+
+  function applyConfig() {
+    stage.style.setProperty("--wyf-accent", state.accent);
+    $("eyebrow").textContent = state.eyebrow;
+    $("mainUnit").textContent = state.mainUnit;
+    $("subLabel").textContent = state.subLabel;
+    $("subUnit").textContent = state.subUnit;
+    $("winNum").textContent = state.winNum;
+    $("winText").textContent = state.winText;
+    $("baseNum").textContent = state.baseNum;
+    $("baseLabel").textContent = state.baseLabel;
+    let cells = "";
+    for (let i = 0; i < 64; i++) cells += `<div class="micro-cell ${i === 7 ? "lit" : ""}"></div>`;
+    $("microGrid").innerHTML = cells;
+  }
+
+  function renderAt(tSec) {
+    const t = Math.max(0, Math.min(DURATION, tSec));
+    state.t = t;
+
+    // 阶段一：0 - 3.6s
+    const pRollOut = easeOutCubic((t - 3.25) / 0.45);
+    const pMain = easeOutCubic(t / 1.35);
+    $("mainNum").textContent = Math.round(state.mainTarget * pMain);
+
+    const pSub = easeOutCubic((t - 1.65) / 1.05);
+    $("subBox").style.opacity = clamp01((t - 1.55) / 0.35).toFixed(3);
+    $("subBox").style.transform = `translateY(${((1 - clamp01((t - 1.55) / 0.4)) * 34).toFixed(1)}px)`;
+    $("subNum").textContent = Math.round(state.subTarget * pSub);
+
+    $("phaseRoll").style.opacity = (1 - pRollOut).toFixed(3);
+    $("phaseRoll").style.transform = `scale(${(1 - 0.12 * pRollOut).toFixed(4)})`;
+
+    // 阶段二：3.6 - 7.2s 漏斗淘汰
+    const pFun = easeOutCubic((t - 3.65) / 0.55);
+    $("phaseFunnel").style.opacity = pFun.toFixed(3);
+
+    const pWin = easeOutBack((t - 4.75) / 0.55);
+    $("topWinner").style.opacity = clamp01((t - 4.7) / 0.3).toFixed(3);
+    $("topWinner").style.transform = `scale(${(0.7 + 0.3 * pWin).toFixed(4)})`;
+
+    const pBeam = easeOutCubic((t - 4.2) / 0.55);
+    $("funnelBeam").style.transform = `scaleY(${pBeam.toFixed(4)})`;
+
+    let sub = "";
+    for (const [a, b, txt] of state.subs) { if (t >= a && t <= b) { sub = txt; break; } }
+    $("subPreview").textContent = sub;
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) { window.addEventListener("resize", fit); fit(); }
+
+  applyConfig();
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); } else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = (now - lastTs) / 1000; lastTs = now;
+    if (state.playing) {
+      let next = state.t + dt; if (next > DURATION) next = 0;
+      renderAt(next);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "W-M2", duration: DURATION };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1701 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>剪辑风格库工作台｜小Lin说 · 温义飞（双风格管理与预览）</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#0d1016;--panel:#141922;--panel2:#19202c;--line:#283141;
+  --gold:#f4c95d;--gold-hi:#fff3b8;--blue:#5da4e8;--green:#34d399;--red:#e85d4a;--dim:#9aa4b4;--txt:#f3f4f6;
+}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.6 -apple-system,"PingFang SC",sans-serif}
+header{position:sticky;top:0;z-index:30;background:rgba(13,16,22,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:14px 28px}
+.top-row{max-width:1480px;margin:0 auto;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.brand h1{margin:0;font:600 20px/1.25 -apple-system,"PingFang SC",sans-serif;color:var(--gold-hi);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{font:600 11px/1 Menlo,monospace;padding:4px 9px;border-radius:99px;background:#2a2314;border:1px solid #f4c95d80;color:var(--gold-hi)}
+.pill.green{background:#0e2920;border-color:#34d39980;color:#6ee7b7}
+.pill.blue{background:#122338;border-color:#5da4e880;color:#93c5fd}
+.pill.red{background:#2d1514;border-color:#e85d4a88;color:#ffb4a8}
+.brand .sub{color:var(--dim);font-size:12.5px;margin-top:4px}
+
+.style-switch{display:inline-flex;gap:6px;background:#0a0d12;padding:4px;border-radius:11px;border:1px solid var(--line);margin-left:6px}
+.style-btn{padding:6px 14px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--dim);font-weight:600;font-size:13px;cursor:pointer;transition:.16s}
+.style-btn:hover{color:#fff}
+.style-btn.active{background:#2d2514;border-color:var(--gold);color:var(--gold-hi)}
+.style-btn.active.wyf{background:#2d1514;border-color:var(--red);color:#ffd2ca}
+.style-btn.active.rethink{background:#122338;border-color:var(--blue);color:#cde6ff}
+
+.header-right{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.action-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+button{cursor:pointer;font:inherit;color:#e5e7eb;background:#1b2230;border:1px solid #303a4b;border-radius:9px;padding:7px 13px;transition:.15s}
+button:hover{border-color:var(--gold);color:var(--gold-hi)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.active{background:#2d2514;border-color:var(--gold);color:var(--gold-hi);font-weight:600}
+button.primary{background:var(--gold);border-color:var(--gold);color:#14110b;font-weight:600}
+button.primary:hover{background:#ffe08a;color:#14110b}
+button.danger{background:#2a1414;border-color:#e85d4a88;color:#ffb4a8}
+button.danger:hover{background:#471c1b;border-color:#f87171;color:#fff}
+button.ok-btn{background:#0e2920;border-color:#34d39988;color:#6ee7b7}
+button.ok-btn:hover{background:#143d2f;border-color:#34d399;color:#fff}
+button.sm{padding:4px 9px;font-size:12px;border-radius:6px}
+
+main{max-width:1480px;margin:22px auto 96px;padding:0 24px}
+.pane{display:none}.pane.show{display:block}
+
+.banner{background:linear-gradient(135deg,#171c26,#131720);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:14px 18px;margin-bottom:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.banner.ok{border-left-color:var(--green)}
+.banner.wyf{border-left-color:var(--red)}
+.banner.blue{border-left-color:var(--blue)}
+.banner.sfx{border-left-color:#a78bfa}
+.banner.warn{border-left-color:#f59e0b;background:linear-gradient(135deg,#241c12,#171410)}
+.banner p{margin:0;color:#cbd5e1;font-size:13.5px;max-width:980px}
+.banner strong{color:var(--gold-hi)}
+.banner-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.fbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.filter-hint{display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#111722;border:1px solid #263347;border-left:3px solid var(--blue);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:13px;color:#cbd5e1;line-height:1.55}
+.filter-hint.show{display:flex}
+.filter-hint strong{color:#bfdbfe}
+
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:20px}
+.vcard{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:.16s}
+.vcard:hover{border-color:#f4c95d99}
+.vcard.selected,.card.selected{border-color:var(--gold)!important;box-shadow:0 0 0 2px rgba(244,201,93,.35)}
+.vwrap{position:relative;aspect-ratio:9/16;background:#05070a;overflow:hidden}
+.vwrap video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.badge{position:absolute;left:10px;top:10px;z-index:3;background:rgba(13,16,22,.88);border:1px solid #f4c95d88;color:var(--gold-hi);font:600 12px/1.2 Menlo,monospace;padding:4px 8px;border-radius:6px;pointer-events:none}
+.badge.green{border-color:#34d39999;color:#6ee7b7}
+.badge.red{border-color:#e85d4a99;color:#ffb4a8}
+.badge.blue{border-color:#5da4e899;color:#bfdbfe}
+.badge.sfx{border-color:#a78bfa99;color:#ddd6fe}
+
+/* SFX Library cards */
+.sfx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.sfx-card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px 16px 14px;display:flex;flex-direction:column;gap:10px;transition:.16s}
+.sfx-card:hover{border-color:#a78bfa99}
+.sfx-card.selected{border-color:var(--gold)!important;box-shadow:0 0 0 2px rgba(244,201,93,.35)}
+.sfx-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-right:30px}
+.sfx-title{margin:0;font-size:15px;color:#f8fafc;line-height:1.35}
+.sfx-meta-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:12px Menlo,monospace;color:#c4b5fd}
+.sfx-chip{padding:2px 8px;border-radius:6px;background:#211a36;border:1px solid #a78bfa66;color:#ddd6fe;font:600 11.5px Menlo,monospace}
+.sfx-note{margin:0;font-size:12.5px;color:var(--dim);line-height:1.5}
+.sfx-audio{width:100%;height:34px;border-radius:8px;outline:none}
+.sfx-foot{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding-top:8px;border-top:1px solid #222a38}
+.sfx-foot .spacer{flex:1}
+
+/* SFX Cue Sheet inside motion module cards */
+.cue-box{margin-top:10px;padding:9px 11px;border-radius:9px;background:#0e141f;border:1px solid #253145;display:flex;flex-direction:column;gap:5px}
+.cue-head{font:600 11.5px/1.2 -apple-system,"PingFang SC",sans-serif;color:#c4b5fd;display:flex;align-items:center;justify-content:space-between}
+.cue-row{display:flex;align-items:baseline;gap:8px;font-size:12px;line-height:1.45;color:#cbd5e1}
+.cue-t{font:600 11.5px Menlo,monospace;color:#93c5fd;min-width:42px;flex:none}
+.cue-cat{font:600 11px -apple-system,"PingFang SC",sans-serif;color:#ddd6fe;background:#211a36;border:1px solid #a78bfa55;padding:1px 6px;border-radius:5px;white-space:nowrap}
+.vctrl{display:flex;gap:6px;align-items:center;padding:10px 14px 0;flex-wrap:wrap}
+.vctrl .spacer{flex:1}
+.vbody{padding:10px 14px 16px;flex:1;display:flex;flex-direction:column}
+.vbody h3{margin:0 0 4px;font-size:15.5px;color:#f8fafc}
+.vbody .src{font:12px Menlo,monospace;color:var(--gold);margin-bottom:6px}
+.vbody p{margin:0;font-size:12.8px;color:#cbd5e1;line-height:1.55}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:18px}
+.card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:hidden;display:flex;flex-direction:column;transition:.16s}
+.card:hover{border-color:#34d39999;transform:translateY(-2px)}
+.thumb{position:relative;aspect-ratio:9/16;background:#080a0e;cursor:zoom-in;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.meta{padding:12px 14px 12px;flex:1;display:flex;flex-direction:column}
+.meta h3{margin:0 0 4px;font-size:15px;color:#f8fafc}
+.meta .src{font:12px Menlo,monospace;color:var(--green);margin-bottom:5px}
+.meta p{margin:0 0 10px;font-size:12.5px;color:var(--dim);line-height:1.5;flex:1}
+.card-foot{display:flex;gap:6px;justify-content:flex-end;padding-top:8px;border-top:1px solid #222a38}
+
+.select-check{position:absolute;right:10px;top:10px;z-index:6;width:26px;height:26px;border-radius:8px;border:2px solid rgba(255,255,255,.75);background:rgba(13,16,22,.82);display:none;align-items:center;justify-content:center;color:#14110b;font-weight:800;font-size:15px;cursor:pointer;user-select:none}
+body.select-mode .select-check{display:flex}
+.selected .select-check{background:var(--gold);border-color:var(--gold)}
+
+.batch-bar{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:45;background:rgba(20,25,34,.96);border:1px solid var(--gold);box-shadow:0 16px 40px rgba(0,0,0,.65);border-radius:14px;padding:10px 16px;display:none;align-items:center;gap:12px;flex-wrap:wrap;backdrop-filter:blur(12px)}
+.batch-bar.show{display:flex}
+.batch-bar .count{color:var(--gold-hi);font-weight:600;font-size:13.5px}
+
+pre.tree{background:#090c11;border:1px solid var(--line);border-radius:12px;padding:18px 20px;overflow:auto;font:13px/1.65 Menlo,monospace;color:#dbe4f0;margin:0}
+.hl-g{color:#f4c95d;font-weight:600}.hl-b{color:#7dd3fc}.hl-gr{color:#6ee7b7}.hl-r{color:#ff9b8a;font-weight:600}
+
+.empty-box{background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:48px 24px;text-align:center;color:var(--dim)}
+.empty-box strong{display:block;font-size:16px;color:#e5e7eb;margin-bottom:6px}
+
+/* Lightbox dialog */
+dialog.lightbox{background:rgba(7,9,13,.96);border:0;width:100vw;height:100dvh;max-width:none;max-height:none;padding:18px;margin:0;color:#fff;text-align:center}
+dialog.lightbox img{max-width:92vw;max-height:calc(100dvh - 115px);border-radius:8px;box-shadow:0 20px 50px rgba(0,0,0,.75)}
+.dcap{margin:10px 0 12px;font-size:14px;color:var(--gold-hi)}
+dialog.lightbox button{margin:0 5px}
+
+/* Modal dialog for Upload / Edit / Confirm */
+dialog.modal{background:var(--panel);color:var(--txt);border:1px solid #354156;border-radius:16px;padding:0;width:min(620px,94vw);max-height:90dvh;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.75)}
+dialog.modal::backdrop{background:rgba(5,7,11,.78);backdrop-filter:blur(4px)}
+.m-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);background:#111620}
+.m-head h2{margin:0;font-size:16.5px;color:var(--gold-hi)}
+.m-body{padding:18px 20px;overflow-y:auto;max-height:calc(90dvh - 126px);display:flex;flex-direction:column;gap:14px}
+.m-foot{display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--line);background:#111620}
+
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:12.5px;color:#cbd5e1;font-weight:600}
+.field small{font-size:11.5px;color:var(--dim)}
+.field input,.field select,.field textarea{background:#0c1017;border:1px solid #303a4b;color:#f3f4f6;border-radius:8px;padding:8px 11px;font:inherit;outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold)}
+.field textarea{min-height:72px;resize:vertical}
+
+.dropzone{border:2px dashed #3b475c;border-radius:12px;padding:22px 16px;text-align:center;background:#0c1017;cursor:pointer;transition:.16s}
+.dropzone:hover,.dropzone.dragover{border-color:var(--gold);background:#181611}
+.dropzone strong{display:block;color:var(--gold-hi);font-size:14.5px;margin-bottom:4px}
+.dropzone span{font-size:12.5px;color:var(--dim)}
+.file-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.file-chip{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#161d29;border:1px solid #2b3547;border-radius:8px;padding:6px 10px;font-size:12.5px}
+.file-chip .fname{color:#f3f4f6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-chip .fsize{color:var(--dim);font:11.5px Menlo,monospace;flex-shrink:0}
+
+.toast-wrap{position:fixed;right:22px;bottom:22px;z-index:60;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:#18212f;border:1px solid var(--gold);color:#fff;padding:10px 15px;border-radius:10px;font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.55);max-width:380px}
+.toast.ok{border-color:var(--green)}
+.toast.err{border-color:var(--red);background:#2b1516}
+
+.trash-thumb{position:relative;aspect-ratio:9/16;background:#080a0e;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.trash-thumb img,.trash-thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.trash-thumb .html-ph{font:600 13px Menlo,monospace;color:var(--gold);padding:12px;text-align:center}
+
+/* Editorial Morandi Hero Banner (图字分离范式：纯视觉背景图 + 实时 DOM 文案与统计叠加) */
+.hero-stage{
+  position:relative;
+  border-radius:20px;
+  overflow:hidden;
+  margin-bottom:22px;
+  min-height:clamp(218px, 20.5vw, 276px);
+  background:#F4F1EC;
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 22px 50px -20px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.88);
+  display:flex;
+  align-items:center;
+}
+.hero-media{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  user-select:none;
+}
+.hero-media img{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:right center;
+  display:block;
+}
+.hero-scrim{
+  position:absolute;
+  inset:0;
+  background:linear-gradient(
+    90deg,
+    rgba(244,241,236,.95) 0%,
+    rgba(244,241,236,.82) 34%,
+    rgba(244,241,236,.28) 54%,
+    rgba(244,241,236,0) 74%
+  );
+  pointer-events:none;
+}
+.hero-content{
+  position:relative;
+  z-index:2;
+  padding:clamp(22px, 2.5vw, 34px) clamp(24px, 3vw, 40px);
+  max-width:clamp(380px, 45%, 560px);
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+.hero-eyebrow{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.hero-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 11px;
+  border-radius:999px;
+  font:600 12px/1.2 -apple-system,"PingFang SC",sans-serif;
+  background:#849DB2;
+  color:#FFFDF9;
+  box-shadow:0 4px 12px -4px rgba(100,126,148,.48);
+  letter-spacing:.01em;
+}
+.hero-badge::before{
+  content:"";
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:rgba(255,255,255,.92);
+}
+.hero-badge.wyf{
+  background:#B68373;
+  box-shadow:0 4px 12px -4px rgba(154,104,88,.45);
+}
+.hero-badge.rethink{
+  background:#4C78A8;
+  box-shadow:0 4px 12px -4px rgba(76,120,168,.48);
+}
+.hero-kicker{
+  font:600 11px/1 Menlo,monospace;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:#7D776E;
+}
+.hero-title{
+  margin:0;
+  font:700 clamp(22px, 2.2vw, 30px)/1.2 -apple-system,"PingFang SC",sans-serif;
+  color:#272523;
+  letter-spacing:-.02em;
+}
+.hero-sub{
+  margin:0;
+  font-size:13.5px;
+  line-height:1.58;
+  color:#635E56;
+  max-width:440px;
+  text-wrap:balance;
+}
+.hero-stats{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-top:4px;
+}
+button.hero-stat{
+  display:inline-flex;
+  align-items:baseline;
+  gap:7px;
+  padding:8px 14px;
+  border-radius:12px;
+  background:rgba(255,253,250,.78);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:0 6px 18px -6px rgba(58,52,44,.12), inset 0 1px 0 rgba(255,255,255,.95);
+  color:#5D5851;
+  font-size:12.5px;
+  font-weight:500;
+  transition:transform .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+button.hero-stat:hover{
+  transform:translateY(-1px);
+  background:rgba(255,254,252,.94);
+  border-color:#9EB3C4;
+  color:#272523;
+  box-shadow:0 10px 22px -8px rgba(58,52,44,.18);
+}
+button.hero-stat strong{
+  font:700 15px/1 -apple-system,"SF Pro Display","PingFang SC",sans-serif;
+  font-variant-numeric:tabular-nums;
+  color:#272523;
+}
+button.hero-stat .dot{
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  align-self:center;
+  flex-shrink:0;
+}
+
+@media (max-width:1180px){
+  .hero-content{max-width:460px}
+  .hero-sub{max-width:390px}
+  .hero-scrim{
+    background:linear-gradient(
+      90deg,
+      rgba(244,241,236,.97) 0%,
+      rgba(244,241,236,.90) 44%,
+      rgba(244,241,236,.46) 66%,
+      rgba(244,241,236,.08) 84%
+    );
+  }
+}
+@media (max-width:720px){
+  .form-row{grid-template-columns:1fr}
+  .header-right{align-items:flex-start}
+  .hero-stage{min-height:200px}
+  .hero-media img{object-position:75% center;opacity:.55}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="top-row">
+    <div class="brand">
+      <h1>
+        剪辑风格库工作台
+        <span class="style-switch" id="styleSwitch"></span>
+        <span id="headerPills" style="display:inline-flex;gap:8px;flex-wrap:wrap;"></span>
+      </h1>
+      <div class="sub">Skill 管通用制片引擎 · 风格库按风格独立隔离 · 支持网页端直接上传、编辑、移入 _回收站 与一键还原</div>
+    </div>
+    <div class="header-right">
+      <div class="action-bar">
+        <button class="primary" id="btnOpenUpload">＋ 上传入库</button>
+        <button id="btnToggleSelect">☑ 批量删除</button>
+        <button id="btnRefresh" title="重新从本地文件读取最新数据">↻ 刷新</button>
+      </div>
+      <div class="tabs" id="mainTabs">
+        <button class="active" data-tab="modules" id="tabBtnModules">1. 可复用动效模块</button>
+        <button data-tab="motions" id="tabBtnMotions">2. 原片动效切片</button>
+        <button data-tab="frames" id="tabBtnFrames">3. 原片参考帧</button>
+        <button data-tab="sfx" id="tabBtnSfx">4. 音效库 (0)</button>
+        <button data-tab="arch">5. 多风格架构</button>
+        <button data-tab="trash" id="tabBtnTrash">6. 回收站 (0)</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Editorial Hero Stage: Pure Visual Backdrop (<picture>) + Live Dynamic Typography & Stats -->
+  <section class="hero-stage" aria-label="剪辑风格库工作台概览">
+    <picture class="hero-media" aria-hidden="true">
+      <source srcset="assets/hero-banner.webp" type="image/webp">
+      <img src="assets/hero-banner.png" alt="" width="2880" height="600" loading="eager" decoding="async" fetchpriority="high">
+    </picture>
+    <div class="hero-scrim" aria-hidden="true"></div>
+    <div class="hero-content">
+      <div class="hero-eyebrow">
+        <span class="hero-badge" id="heroStyleBadge">当前激活 · 小Lin说</span>
+        <span class="hero-kicker">EDITING STYLE WORKBENCH</span>
+      </div>
+      <h2 class="hero-title">剪辑风格参考图鉴库</h2>
+      <p class="hero-sub" id="heroSub">按风格独立隔离规范、原片参考帧、动效切片与可复用 HTML 动效模块，所见即所得，一键入库管理。</p>
+      <div class="hero-stats" id="heroStats"></div>
+    </div>
+  </section>
+
+  <div class="banner warn" id="readonlyBanner" style="display:none;">
+    <p><strong>当前处于只读模式：</strong>页面未连接到本地管理服务（<code>风格库/server.py</code>），因此上传、编辑和删除按钮已禁用。请双击桌面工作区的 <code>打开剪辑风格库.command</code> 重新启动工作台。</p>
+  </div>
+
+  <!-- TAB 1: REUSABLE MOTION MODULES -->
+  <section class="pane show" id="tab-modules">
+    <div class="banner ok" id="modBanner"></div>
+    <div class="fbar" id="modfilters"></div>
+    <div class="filter-hint" id="modFilterHint"></div>
+    <div class="vgrid" id="modgrid"></div>
+  </section>
+
+  <!-- TAB 2: REAL ORIGINAL MOTION CLIPS -->
+  <section class="pane" id="tab-motions">
+    <div class="banner ok" id="clipBanner"></div>
+    <div class="fbar" id="mfilters"></div>
+    <div class="filter-hint" id="clipFilterHint"></div>
+    <div class="vgrid" id="vgrid"></div>
+  </section>
+
+  <!-- TAB 3: APPROVED REFERENCE FRAMES -->
+  <section class="pane" id="tab-frames">
+    <div class="banner ok" id="frameBanner"></div>
+    <div class="fbar" id="ffilters"></div>
+    <div class="filter-hint" id="frameFilterHint"></div>
+    <div class="grid" id="fgrid"></div>
+  </section>
+
+  <!-- TAB 4: GLOBAL SFX LIBRARY -->
+  <section class="pane" id="tab-sfx">
+    <div class="banner sfx" id="sfxBanner"></div>
+    <div class="fbar" id="sfxfilters"></div>
+    <div class="filter-hint" id="sfxFilterHint"></div>
+    <div class="sfx-grid" id="sfxgrid"></div>
+  </section>
+
+  <!-- TAB 5: ARCHITECTURE -->
+  <section class="pane" id="tab-arch">
+    <div class="banner">
+      <p><strong>三层解耦架构：</strong><code>财经剪辑 Skill</code> 负责通用制片流程；<code>风格库/&lt;风格名&gt;/</code> 独立封装每种风格的规范、原片参考帧、皮肤基线与动效库；<code>财经剪辑组件库/</code> 沉淀自家可复用成品组件；删除文件统一安全移入 <code>风格库/_回收站/</code>。</p>
+    </div>
+    <pre class="tree">finance-editing-kit/（工作区根目录）
+├── <span class="hl-g">AGENTS.md</span>                         # 全局硬性铁律（1080×1920全画幅、安全区、欣意冠黑体字幕、费用边界）
+├── <span class="hl-g">打开剪辑风格库.command</span>             # 双击启动本地管理服务（上传 / 编辑 / 移入回收站 / 还原）
+├── <span class="hl-g">风格库/</span>                           # ← 所有视觉风格的唯一大本营（双风格并存零冲突）
+│   ├── <span class="hl-b">server.py</span>                     # 零依赖本地管理服务（含 Range 视频流与清单自动同步）
+│   ├── <span class="hl-b">工作台数据.json</span>               # 工作台统一数据目录（网页上传/删除实时更新）
+│   ├── <span class="hl-b">索引.json</span>                     # 总目录：小lin说 (active) + 温义飞 (active_opening)
+│   ├── <span class="hl-b">index.html</span>                    # 统一浏览器工作台（顶部一键切换风格 + 增删改管理）
+│   ├── <span class="hl-r">_回收站/</span>                      # 所有网页删除的文件按时间戳归档于此，支持一键还原
+│   ├── <span class="hl-gr">小lin说/</span>                      # 【风格包 1 · v3.0 统一版 · 视觉8类 × 动效11类】
+│   │   ├── 风格规范.md / 皮肤基线.css / 字体/ (6款离线免费商用字体)
+│   │   ├── 原片参考帧/ · 清单.json
+│   │   └── 动效库/ → 模块/ · 原片动效切片/ · 动效清单.json · render_module.py
+│   ├── <span class="hl-r">温义飞/</span>                       # 【风格包 2 · 开头已激活 · 高钩子开场】
+│   │   ├── 皮肤基线.css · 清单.json
+│   │   ├── 原片参考帧/
+│   │   └── 动效库/ → 动效清单.json · 模块/ · 原片动效切片/
+│   └── <span class="hl-g">音效库/</span>                       # 【全局共享音效库 · 全风格共用 · 动效骨架按节拍表引用】
+│       └── 音效清单.json · SFX01_*.mp3/.wav …
+├── <span class="hl-g">财经剪辑组件库/</span>                   # 自家项目审定通过的可复用成品组件
+└── 财税老板/ · 稳就业工程/ …          # 每期独立剪辑项目</pre>
+  </section>
+
+  <!-- TAB 5: TRASH -->
+  <section class="pane" id="tab-trash">
+    <div class="banner wyf">
+      <p><strong>本地回收站（<code>风格库/_回收站/</code>）：</strong>你在工作台里删除的参考帧、动效切片和 HTML 模块都会连同原信息安全移动到这里，不会直接物理销毁。随时可点击 <strong>↩ 一键还原</strong> 恢复原位，或在 Finder 中打开 <code>风格库/_回收站/</code> 手动彻底清理。</p>
+      <div class="banner-actions">
+        <button id="btnReloadTrash">↻ 刷新回收站</button>
+      </div>
+    </div>
+    <div class="grid" id="trashgrid"></div>
+  </section>
+</main>
+
+<!-- Floating Batch Selection Bar -->
+<div class="batch-bar" id="batchBar">
+  <span class="count" id="batchCount">已选 0 项</span>
+  <button class="sm" id="btnSelectAll">全选当前列表</button>
+  <button class="sm" id="btnClearSel">清空勾选</button>
+  <button class="sm danger" id="btnBatchDelete">🗑 移入 _回收站</button>
+  <button class="sm" id="btnExitSelect">退出批量</button>
+</div>
+
+<!-- Lightbox for frames -->
+<dialog id="dlg" class="lightbox">
+  <img id="big" alt="">
+  <div class="dcap" id="dcap"></div>
+  <div>
+    <button id="prev">← 上一张</button>
+    <button id="next">下一张 →</button>
+    <button id="close">关闭 (Esc)</button>
+  </div>
+</dialog>
+
+<!-- Upload Modal -->
+<dialog id="uploadDlg" class="modal">
+  <div class="m-head">
+    <h2>＋ 上传入库到剪辑风格库</h2>
+    <button class="sm" type="button" onclick="closeUploadModal()">✕</button>
+  </div>
+  <form id="uploadForm">
+    <div class="m-body">
+      <div class="form-row">
+        <div class="field">
+          <label>所属风格</label>
+          <select id="upStyle"></select>
+        </div>
+        <div class="field">
+          <label>入库类别</label>
+          <select id="upKind">
+            <option value="frame">原片参考帧（图片 · 支持批量多选）</option>
+            <option value="clip">原片动效切片（MP4 / MOV / WebM）</option>
+            <option value="module">可复用动效模块（HTML 文件）</option>
+            <option value="sfx">全局共享音效（MP3 / WAV / M4A · 支持批量多选）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>选择或拖拽文件</label>
+        <div class="dropzone" id="dropzone">
+          <strong>点击选择文件，或直接从 Finder 拖拽到这里</strong>
+          <span id="dropHint">支持 .jpg / .png / .webp（可一次多选批量入库）</span>
+          <input type="file" id="upFiles" style="display:none">
+        </div>
+        <div class="file-list" id="upFileList"></div>
+      </div>
+
+      <div class="field" id="upPosterWrap" style="display:none;">
+        <label>自定义视频封面图（可选）</label>
+        <input type="file" id="upPosterFile" accept=".jpg,.jpeg,.png,.webp">
+        <small>不选时会自动尝试用 macOS 原生工具抽取视频首帧生成 .jpg 封面。</small>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label>编号 ID（可选）</label>
+          <input id="upId" placeholder="留空自动顺延编号（如 27 / M16）">
+          <small>批量上传多张时建议留空，系统自动依次编号。</small>
+        </div>
+        <div class="field">
+          <label>标题 / 名称</label>
+          <input id="upTitle" placeholder="单文件可填；留空默认取文件名">
+        </div>
+      </div>
+
+      <div class="form-row" id="upGroupRow">
+        <div class="field">
+          <label>筛选分组</label>
+          <select id="upGroupSelect"></select>
+        </div>
+        <div class="field" id="upCustomGroupWrap" style="display:none;">
+          <label>新分组名称</label>
+          <input id="upCustomGroup" placeholder="例如：S7 或 自定义主题">
+        </div>
+        <div class="field" id="upTagWrap">
+          <label>角标标签</label>
+          <input id="upTag" placeholder="例如：S4 / C2 或 W-A">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="field">
+          <label>来源说明</label>
+          <input id="upSrc" placeholder="例如：胖东来 01:20.0 或 思源宋体 · 6.0s">
+        </div>
+        <div class="field" id="upPreviewWrap" style="display:none;">
+          <label>静帧预览参数（可选）</label>
+          <input id="upPreview" placeholder="例如：?t=2.5">
+        </div>
+      </div>
+
+      <div class="field">
+        <label>画面 / 动效备注</label>
+        <textarea id="upNote" placeholder="写明构图要点、材质、动效节奏或适用场景（可选）"></textarea>
+      </div>
+    </div>
+    <div class="m-foot">
+      <button type="button" onclick="closeUploadModal()">取消</button>
+      <button type="submit" class="primary" id="btnSubmitUpload">开始上传入库</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Edit Modal -->
+<dialog id="editDlg" class="modal">
+  <div class="m-head">
+    <h2 id="editTitleHead">编辑条目信息</h2>
+    <button class="sm" type="button" onclick="document.getElementById('editDlg').close()">✕</button>
+  </div>
+  <form id="editForm">
+    <div class="m-body">
+      <div class="field">
+        <label>标题 / 名称</label>
+        <input id="edName" required>
+      </div>
+      <div class="form-row">
+        <div class="field" id="edGroupField">
+          <label>筛选分组</label>
+          <input id="edGroup" placeholder="分组键名（如 S4、90后）">
+        </div>
+        <div class="field">
+          <label>角标标签</label>
+          <input id="edTag" placeholder="例如：S4 / C2">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label>来源说明</label>
+          <input id="edSrc">
+        </div>
+        <div class="field" id="edPreviewField" style="display:none;">
+          <label>静帧预览参数</label>
+          <input id="edPreview" placeholder="例如：?t=2.0">
+        </div>
+      </div>
+      <div class="field">
+        <label>备注说明</label>
+        <textarea id="edNote"></textarea>
+      </div>
+    </div>
+    <div class="m-foot">
+      <button type="button" onclick="document.getElementById('editDlg').close()">取消</button>
+      <button type="submit" class="primary">保存修改</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script>
+let HUB = null;
+let API_ENABLED = false;
+const URL_PARAMS = new URLSearchParams(location.search);
+let curStyle = URL_PARAMS.get("style") || "xiaolin";
+let initialTabParam = URL_PARAMS.get("tab") || "";
+let curTab = "modules";
+let modGroup = "ALL", mGroup = "ALL", fGroup = "ALL", sfxGroup = "ALL", fVisible = [], fIdx = 0;
+let selectMode = false;
+const selectedIds = new Set(); // key: `${style}::${kind}::${id}`
+let pendingFiles = [];
+let editingCtx = null;
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+}
+
+function b64Utf8(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = "";
+  bytes.forEach(b => bin += String.fromCharCode(b));
+  return btoa(bin);
+}
+
+function toast(msg, type = "ok") {
+  const wrap = document.getElementById("toastWrap");
+  const el = document.createElement("div");
+  el.className = "toast " + type;
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transition = ".25s"; setTimeout(() => el.remove(), 260); }, 3200);
+}
+
+function getCfg() {
+  return HUB.styles[curStyle];
+}
+
+function curKindForTab() {
+  if (curTab === "modules") return "module";
+  if (curTab === "motions") return "clip";
+  if (curTab === "frames") return "frame";
+  if (curTab === "sfx") return "sfx";
+  return null;
+}
+
+function getSfxCfg() {
+  return HUB.sfx || { base: "音效库/", filters: [], hints: {}, items: [] };
+}
+
+function selKey(style, kind, id) {
+  return `${style}::${kind}::${id}`;
+}
+
+function formatBytes(n) {
+  if (n < 1024) return n + " B";
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+  return (n / (1024 * 1024)).toFixed(2) + " MB";
+}
+
+async function initApp() {
+  try {
+    const h = await fetch("/api/health", { cache: "no-store" });
+    if (h.ok) {
+      const hj = await h.json();
+      API_ENABLED = Boolean(hj && hj.ok);
+    }
+  } catch (_) {
+    API_ENABLED = false;
+  }
+
+  document.getElementById("readonlyBanner").style.display = API_ENABLED ? "none" : "flex";
+  document.getElementById("btnOpenUpload").disabled = !API_ENABLED;
+  document.getElementById("btnToggleSelect").disabled = !API_ENABLED;
+
+  await reloadData();
+}
+
+async function reloadData(silent = false) {
+  try {
+    let trashCount = 0;
+    if (API_ENABLED) {
+      const res = await fetch("/api/data", { cache: "no-store" });
+      const json = await res.json();
+      if (!json.ok) throw new Error(json.error || "加载失败");
+      HUB = json.data;
+      trashCount = json.trashCount || 0;
+    } else {
+      const res = await fetch("工作台数据.json", { cache: "no-store" });
+      HUB = await res.json();
+    }
+
+    if (!HUB.styles[curStyle]) {
+      curStyle = Object.keys(HUB.styles)[0];
+    }
+    const sfxCount = (HUB.sfx && HUB.sfx.items) ? HUB.sfx.items.length : 0;
+    document.getElementById("tabBtnSfx").textContent = `4. 音效库 (${sfxCount})`;
+    document.getElementById("tabBtnTrash").textContent = `6. 回收站 (${trashCount})`;
+    renderStyleSwitch();
+    switchStyle(curStyle, true);
+    if (initialTabParam && ["modules", "motions", "frames", "sfx", "arch", "trash"].includes(initialTabParam)) {
+      activateTab(initialTabParam);
+      initialTabParam = "";
+    } else if (!silent && HUB.styles[curStyle] && HUB.styles[curStyle].defaultTab) {
+      activateTab(HUB.styles[curStyle].defaultTab);
+    }
+    if (curTab === "trash" && API_ENABLED) {
+      await loadTrash();
+    }
+    if (!silent) {
+      // no noisy toast on initial load
+    }
+  } catch (err) {
+    toast("加载工作台数据失败：" + err.message, "err");
+  }
+}
+
+function renderStyleSwitch() {
+  const sw = document.getElementById("styleSwitch");
+  sw.innerHTML = Object.values(HUB.styles).map(s =>
+    `<button class="style-btn ${s.btnClass || ""} ${s.key === curStyle ? "active" : ""}" data-style="${esc(s.key)}">${esc(s.tabLabel || s.name)}</button>`
+  ).join("");
+  sw.querySelectorAll("button").forEach(btn => {
+    btn.onclick = () => switchStyle(btn.dataset.style, false);
+  });
+}
+
+function switchStyle(styleKey, keepFilters = false) {
+  curStyle = styleKey;
+  if (!keepFilters) {
+    modGroup = "ALL";
+    mGroup = "ALL";
+    fGroup = "ALL";
+    clearSelection();
+  }
+  document.querySelectorAll("#styleSwitch button").forEach(b => b.classList.toggle("active", b.dataset.style === styleKey));
+  const cfg = getCfg();
+  if (!keepFilters && cfg.defaultTab) {
+    activateTab(cfg.defaultTab);
+  }
+
+  document.getElementById("headerPills").innerHTML =
+    `<span class="pill ${cfg.badgeClass}">可复用动效模块 ${cfg.modules.length} 个</span>` +
+    `<span class="pill ${cfg.badgeClass}">动效切片 ${cfg.clips.length} 段</span>` +
+    `<span class="pill blue">参考帧 ${cfg.frames.length} 张</span>`;
+
+  renderHeroBanner(cfg);
+
+  document.getElementById("tabBtnModules").textContent = `1. 可复用动效模块 (${cfg.modules.length})`;
+  document.getElementById("tabBtnMotions").textContent = `2. 原片动效切片 (${cfg.clips.length})`;
+  document.getElementById("tabBtnFrames").textContent = `3. 原片参考帧 (${cfg.frames.length})`;
+
+  const modB = document.getElementById("modBanner");
+  modB.className = "banner " + cfg.bannerClass;
+  modB.innerHTML = cfg.modBannerHtml.replace("{modCount}", cfg.modules.length) +
+    (API_ENABLED ? `<button class="sm ok-btn" onclick="openUploadModal('${cfg.key}','module')">＋ 上传模块 HTML</button>` : "");
+
+  const clipB = document.getElementById("clipBanner");
+  clipB.className = "banner " + cfg.bannerClass;
+  clipB.innerHTML = cfg.clipBannerHtml.replace("{clipCount}", cfg.clips.length) +
+    (API_ENABLED ? `<button class="sm ok-btn" onclick="openUploadModal('${cfg.key}','clip')">＋ 上传动效切片</button>` : "");
+
+  const frameB = document.getElementById("frameBanner");
+  frameB.className = "banner " + cfg.bannerClass;
+  frameB.innerHTML = cfg.frameBannerHtml.replace("{frameCount}", cfg.frames.length) +
+    (API_ENABLED ? `<button class="sm ok-btn" onclick="openUploadModal('${cfg.key}','frame')">＋ 上传参考帧</button>` : "");
+
+  renderModules();
+  renderFilterBars();
+  renderClips();
+  renderFrames();
+  renderSfx();
+  updateBatchBar();
+}
+
+function renderHeroBanner(cfg) {
+  const badge = document.getElementById("heroStyleBadge");
+  const sub = document.getElementById("heroSub");
+  const stats = document.getElementById("heroStats");
+  if (!badge || !sub || !stats) return;
+  const badgeVariant = cfg.btnClass ? " " + cfg.btnClass : "";
+  badge.className = "hero-badge" + badgeVariant;
+  badge.textContent = `当前激活 · ${cfg.name || cfg.tabLabel || cfg.key}`;
+  sub.textContent = cfg.heroSub || (cfg.key === "wenyifei"
+    ? "零真人前置钩子、暖米白/暗色情绪底纹一镜横移 · 沉淀高钩子开场参考帧与独立动效模块。"
+    : "专业克制、逻辑可视、一明一暗材质交替 · 沉淀原片参考帧、动效切片与可参数化 HTML 动效模块。");
+  stats.innerHTML = `
+    <button type="button" class="hero-stat" onclick="activateTab('modules')">
+      <span class="dot" style="background:#849DB2"></span>
+      <span>可复用模块</span><strong>${cfg.modules.length}</strong>
+    </button>
+    <button type="button" class="hero-stat" onclick="activateTab('motions')">
+      <span class="dot" style="background:#94AA98"></span>
+      <span>原片切片</span><strong>${cfg.clips.length}</strong>
+    </button>
+    <button type="button" class="hero-stat" onclick="activateTab('frames')">
+      <span class="dot" style="background:#C29F8A"></span>
+      <span>原片参考帧</span><strong>${cfg.frames.length}</strong>
+    </button>
+    <button type="button" class="hero-stat" onclick="activateTab('sfx')">
+      <span class="dot" style="background:#9B86BD"></span>
+      <span>共享音效</span><strong>${getSfxCfg().items.length}</strong>
+    </button>
+  `;
+}
+
+function togglePlayIframe(id, file, preview, btn) {
+  const ifr = document.getElementById("mod-ifr-" + id);
+  const playing = btn.dataset.playing === "1";
+  if (playing) {
+    ifr.src = file + (preview || "");
+    btn.dataset.playing = "0";
+    btn.textContent = "▶ 卡片内播放";
+  } else {
+    ifr.src = file;
+    btn.dataset.playing = "1";
+    btn.textContent = "⏸ 切回静帧";
+  }
+}
+
+function toggleCardSelect(style, kind, id, ev) {
+  if (ev) ev.stopPropagation();
+  const k = selKey(style, kind, id);
+  if (selectedIds.has(k)) selectedIds.delete(k);
+  else selectedIds.add(k);
+  renderCurrentActiveGrid();
+  updateBatchBar();
+}
+
+function renderCurrentActiveGrid() {
+  if (curTab === "modules") renderModules();
+  else if (curTab === "motions") renderClips();
+  else if (curTab === "frames") renderFrames();
+  else if (curTab === "sfx") renderSfx();
+}
+
+function renderModules() {
+  const cfg = getCfg();
+  const list = (cfg.enableModFilters && modGroup !== "ALL")
+    ? cfg.modules.filter(m => m.g === modGroup)
+    : cfg.modules;
+  const el = document.getElementById("modgrid");
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-box" style="grid-column:1/-1"><strong>${modGroup === "ALL" ? "暂无已入库动效模块" : "当前分类暂无动效骨架"}</strong>可切换「全部」或点击「＋ 上传入库」添加 HTML 动效模块。</div>`;
+    return;
+  }
+  el.innerHTML = list.map(m => {
+    const sk = selKey(cfg.key, "module", m.id);
+    const isSel = selectedIds.has(sk);
+    const prev = m.preview || "";
+    return `
+    <div class="vcard ${isSel ? "selected" : ""}" onclick="${selectMode ? `toggleCardSelect('${esc(cfg.key)}','module','${esc(m.id)}',event)` : ""}">
+      <div class="vwrap">
+        <span class="badge ${cfg.badgeClass}">${esc(m.id)} · 已入库</span>
+        <div class="select-check" onclick="toggleCardSelect('${esc(cfg.key)}','module','${esc(m.id)}',event)">${isSel ? "✓" : ""}</div>
+        <iframe id="mod-ifr-${esc(m.id)}" src="${esc(m.file + prev)}" loading="lazy" style="width:100%;height:100%;border:0;display:block;pointer-events:none;"></iframe>
+      </div>
+      <div class="vctrl" onclick="event.stopPropagation()">
+        <button class="sm primary" data-playing="0" onclick="togglePlayIframe('${esc(m.id)}','${esc(m.file)}','${esc(prev)}',this)">▶ 卡片内播放</button>
+        <a href="${esc(m.file)}" target="_blank" style="text-decoration:none;"><button class="sm">动态全屏 ↗</button></a>
+        ${(cfg.hasWorkbench && m.inWorkbench)
+          ? `<a href="小lin说/动效库/模块/index.html?mod=${encodeURIComponent(m.id)}" target="_blank" style="text-decoration:none;"><button class="sm">调参 ↗</button></a>`
+          : ""}
+        <span class="spacer"></span>
+        ${API_ENABLED ? `
+          <button class="sm" onclick="openEditModal('${esc(cfg.key)}','module','${esc(m.id)}')">编辑</button>
+          <button class="sm danger" onclick="confirmDeleteOne('${esc(cfg.key)}','module','${esc(m.id)}','${esc(m.name)}')">删除</button>
+        ` : ""}
+      </div>
+      <div class="vbody">
+        <h3>${esc(m.name)}</h3>
+        <div class="src">${esc(m.tag)} · ${esc(m.src)}</div>
+        <p>${esc(m.note)}</p>
+        ${Array.isArray(m.sfxCues) && m.sfxCues.length ? `
+          <div class="cue-box">
+            <div class="cue-head"><span>🔊 绑定音效节拍表（${m.sfxCues.length} 处）</span><a href="#" onclick="event.preventDefault();activateTab('sfx')" style="color:#93c5fd;text-decoration:none;font-size:11px;">打开音效库 →</a></div>
+            ${m.sfxCues.map(c => `<div class="cue-row"><span class="cue-t">${esc(c.t)}</span><span class="cue-cat">${esc(c.cat)}</span><span>${esc(c.action)}${c.sfxId ? ` · <code>${esc(c.sfxId)}</code>` : ""}</span></div>`).join("")}
+          </div>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderFilterBars() {
+  const cfg = getCfg();
+
+  // Tab 1: 可复用动效模块筛选栏（仅开启 enableModFilters 的风格显示）
+  const modBar = document.getElementById("modfilters");
+  const modHintEl = document.getElementById("modFilterHint");
+  if (modBar) {
+    if (cfg.enableModFilters) {
+      const modCounts = {};
+      cfg.modules.forEach(m => { if (m.g) modCounts[m.g] = (modCounts[m.g] || 0) + 1; });
+      const modList = [["ALL", `全部 (${cfg.modules.length})`]].concat(
+        cfg.mFilters.map(([k, label]) => [k, `${label} (${modCounts[k] || 0})`])
+      );
+      if (modGroup !== "ALL" && !cfg.mFilters.some(([k]) => k === modGroup)) modGroup = "ALL";
+      modBar.style.display = "flex";
+      modBar.innerHTML = modList.map(([k, label]) =>
+        `<button class="${modGroup === k ? "active" : ""}" data-modg="${esc(k)}">${esc(label)}</button>`
+      ).join("");
+      modBar.querySelectorAll("button").forEach(btn => {
+        btn.onclick = () => {
+          modGroup = btn.dataset.modg;
+          renderFilterBars();
+          renderModules();
+        };
+      });
+      if (modHintEl) {
+        const mHints = cfg.mFilterHints || null;
+        const mText = mHints ? (mHints[modGroup] || mHints["ALL"] || "") : "";
+        if (mText) {
+          const activePair = cfg.mFilters.find(([k]) => k === modGroup);
+          const label = activePair ? activePair[1] : "动效骨架 11 类总览";
+          modHintEl.innerHTML = `<span><strong>${esc(label)}：</strong>${esc(mText)}</span>` +
+            (API_ENABLED && modGroup !== "ALL"
+              ? `<button class="sm primary" onclick="openUploadModal('${esc(cfg.key)}','module','${esc(modGroup)}')">＋ 上传骨架到此分类</button>`
+              : "");
+          modHintEl.classList.add("show");
+        } else {
+          modHintEl.classList.remove("show");
+          modHintEl.innerHTML = "";
+        }
+      }
+    } else {
+      modBar.style.display = "none";
+      modBar.innerHTML = "";
+      if (modHintEl) { modHintEl.classList.remove("show"); modHintEl.innerHTML = ""; }
+    }
+  }
+
+  const mCounts = {};
+  cfg.clips.forEach(c => mCounts[c.g] = (mCounts[c.g] || 0) + 1);
+  const mList = [["ALL", `全部 (${cfg.clips.length})`]].concat(
+    cfg.mFilters.map(([k, label]) => [k, `${label} (${mCounts[k] || 0})`])
+  );
+  if (mGroup !== "ALL" && !cfg.mFilters.some(([k]) => k === mGroup)) mGroup = "ALL";
+  document.getElementById("mfilters").innerHTML = mList.map(([k, label]) =>
+    `<button class="${mGroup === k ? "active" : ""}" data-mg="${esc(k)}">${esc(label)}</button>`
+  ).join("");
+  document.querySelectorAll("#mfilters button").forEach(btn => {
+    btn.onclick = () => {
+      mGroup = btn.dataset.mg;
+      renderFilterBars();
+      renderClips();
+    };
+  });
+
+  const clipHintEl = document.getElementById("clipFilterHint");
+  if (clipHintEl) {
+    const cHints = cfg.mFilterHints || null;
+    const cText = cHints ? (cHints[mGroup] || cHints["ALL"] || "") : "";
+    if (cText) {
+      const activePair = cfg.mFilters.find(([k]) => k === mGroup);
+      const label = activePair ? activePair[1] : "原片动效切片 11 类总览";
+      clipHintEl.innerHTML = `<span><strong>${esc(label)}：</strong>${esc(cText)}</span>` +
+        (API_ENABLED && mGroup !== "ALL"
+          ? `<button class="sm primary" onclick="openUploadModal('${esc(cfg.key)}','clip','${esc(mGroup)}')">＋ 上传切片到此分类</button>`
+          : "");
+      clipHintEl.classList.add("show");
+    } else {
+      clipHintEl.classList.remove("show");
+      clipHintEl.innerHTML = "";
+    }
+  }
+
+  const fCounts = {};
+  cfg.frames.forEach(f => fCounts[f.g] = (fCounts[f.g] || 0) + 1);
+  const fList = [["ALL", `全部 (${cfg.frames.length})`]].concat(
+    cfg.fFilters.map(([k, label]) => [k, `${label} (${fCounts[k] || 0})`])
+  );
+  if (fGroup !== "ALL" && !cfg.fFilters.some(([k]) => k === fGroup)) fGroup = "ALL";
+  document.getElementById("ffilters").innerHTML = fList.map(([k, label]) =>
+    `<button class="${fGroup === k ? "active" : ""}" data-fg="${esc(k)}">${esc(label)}</button>`
+  ).join("");
+  document.querySelectorAll("#ffilters button").forEach(btn => {
+    btn.onclick = () => {
+      fGroup = btn.dataset.fg;
+      renderFilterBars();
+      renderFrames();
+    };
+  });
+
+  const hintEl = document.getElementById("frameFilterHint");
+  if (hintEl) {
+    const hints = cfg.fFilterHints || null;
+    const text = hints ? (hints[fGroup] || hints["ALL"] || "") : "";
+    if (text) {
+      const activePair = cfg.fFilters.find(([k]) => k === fGroup);
+      const label = activePair ? activePair[1] : "全部分类挑图建议";
+      hintEl.innerHTML = `<span><strong>${esc(label)}：</strong>${esc(text)}</span>` +
+        (API_ENABLED && fGroup !== "ALL"
+          ? `<button class="sm primary" onclick="openUploadModal('${esc(cfg.key)}','frame','${esc(fGroup)}')">＋ 上传到此分类</button>`
+          : "");
+      hintEl.classList.add("show");
+    } else {
+      hintEl.classList.remove("show");
+      hintEl.innerHTML = "";
+    }
+  }
+
+  // Tab 4: 全局共享音效库筛选栏
+  const sfxCfg = getSfxCfg();
+  const sfxBanner = document.getElementById("sfxBanner");
+  if (sfxBanner) {
+    sfxBanner.innerHTML = `<p><strong>全局共享音效库（${sfxCfg.items.length} 条 · 全风格共用）：</strong>存放于 <code>风格库/音效库/</code>，按动作声音分 6 类；动效骨架只按时间点引用音效 ID，进 ChatCut/剪映时挂到独立音频轨混音。</p>` +
+      (API_ENABLED ? `<button class="sm ok-btn" onclick="openUploadModal('global','sfx')">＋ 上传音效</button>` : "");
+  }
+  const sfxBar = document.getElementById("sfxfilters");
+  if (sfxBar) {
+    const sCounts = {};
+    sfxCfg.items.forEach(s => sCounts[s.g] = (sCounts[s.g] || 0) + 1);
+    const sList = [["ALL", `全部 (${sfxCfg.items.length})`]].concat(
+      (sfxCfg.filters || []).map(([k, label]) => [k, `${label} (${sCounts[k] || 0})`])
+    );
+    if (sfxGroup !== "ALL" && !(sfxCfg.filters || []).some(([k]) => k === sfxGroup)) sfxGroup = "ALL";
+    sfxBar.innerHTML = sList.map(([k, label]) =>
+      `<button class="${sfxGroup === k ? "active" : ""}" data-sfxg="${esc(k)}">${esc(label)}</button>`
+    ).join("");
+    sfxBar.querySelectorAll("button").forEach(btn => {
+      btn.onclick = () => {
+        sfxGroup = btn.dataset.sfxg;
+        renderFilterBars();
+        renderSfx();
+      };
+    });
+  }
+  const sfxHintEl = document.getElementById("sfxFilterHint");
+  if (sfxHintEl) {
+    const sHints = sfxCfg.hints || {};
+    const sText = sHints[sfxGroup] || sHints["ALL"] || "";
+    if (sText) {
+      const activePair = (sfxCfg.filters || []).find(([k]) => k === sfxGroup);
+      const label = activePair ? activePair[1] : "音效库使用说明";
+      sfxHintEl.innerHTML = `<span><strong>${esc(label)}：</strong>${esc(sText)}</span>` +
+        (API_ENABLED && sfxGroup !== "ALL"
+          ? `<button class="sm primary" onclick="openUploadModal('global','sfx','${esc(sfxGroup)}')">＋ 上传到此音效分类</button>`
+          : "");
+      sfxHintEl.classList.add("show");
+    } else {
+      sfxHintEl.classList.remove("show");
+      sfxHintEl.innerHTML = "";
+    }
+  }
+}
+
+function clipVideoFile(c) {
+  return c.file.includes(".") ? c.file : c.file + ".mp4";
+}
+
+function clipPosterAttr(cfg, c) {
+  if (c.poster) return `poster="${esc(cfg.clipBase + c.poster)}"`;
+  if (!c.file.includes(".")) return `poster="${esc(cfg.clipBase + c.file + ".jpg")}"`;
+  return "";
+}
+
+function renderClips() {
+  const cfg = getCfg();
+  const list = mGroup === "ALL" ? cfg.clips : cfg.clips.filter(c => c.g === mGroup);
+  const el = document.getElementById("vgrid");
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-box" style="grid-column:1/-1"><strong>当前分组暂无动效切片</strong>可切换「全部」或点击「＋ 上传入库」添加视频切片。</div>`;
+    return;
+  }
+  el.innerHTML = list.map(c => {
+    const sk = selKey(cfg.key, "clip", c.id);
+    const isSel = selectedIds.has(sk);
+    const vfile = clipVideoFile(c);
+    return `
+    <div class="vcard ${isSel ? "selected" : ""}" onclick="${selectMode ? `toggleCardSelect('${esc(cfg.key)}','clip','${esc(c.id)}',event)` : ""}">
+      <div class="vwrap">
+        <span class="badge ${cfg.badgeClass}">${esc(c.id)} · ${esc(c.tag)} · 已入库</span>
+        <div class="select-check" onclick="toggleCardSelect('${esc(cfg.key)}','clip','${esc(c.id)}',event)">${isSel ? "✓" : ""}</div>
+        <video id="vid-${esc(c.id)}" controls loop playsinline preload="metadata" ${clipPosterAttr(cfg, c)} onclick="event.stopPropagation()">
+          <source src="${esc(cfg.clipBase + vfile)}">
+        </video>
+      </div>
+      <div class="vctrl" onclick="event.stopPropagation()">
+        <button class="sm" onclick="setRate('${esc(c.id)}',0.5,this)">0.5x</button>
+        <button class="sm" onclick="setRate('${esc(c.id)}',0.75,this)">0.75x</button>
+        <button class="sm active" onclick="setRate('${esc(c.id)}',1,this)">1.0x</button>
+        <span class="spacer"></span>
+        ${API_ENABLED ? `
+          <button class="sm" onclick="openEditModal('${esc(cfg.key)}','clip','${esc(c.id)}')">编辑</button>
+          <button class="sm danger" onclick="confirmDeleteOne('${esc(cfg.key)}','clip','${esc(c.id)}','${esc(c.name)}')">删除</button>
+        ` : ""}
+      </div>
+      <div class="vbody">
+        <h3>${esc(c.name)}</h3>
+        <div class="src">${esc(c.src)}</div>
+        <p>${esc(c.note)}</p>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function setRate(id, rate, btn) {
+  const v = document.getElementById("vid-" + id);
+  v.playbackRate = rate;
+  btn.parentElement.querySelectorAll("button").forEach(b => {
+    if (b.textContent.endsWith("x")) b.classList.remove("active");
+  });
+  btn.classList.add("active");
+  if (v.paused) v.play();
+}
+
+function renderFrames() {
+  const cfg = getCfg();
+  fVisible = fGroup === "ALL" ? cfg.frames : cfg.frames.filter(f => f.g === fGroup);
+  const el = document.getElementById("fgrid");
+  if (!fVisible.length) {
+    el.innerHTML = `<div class="empty-box" style="grid-column:1/-1"><strong>当前分组暂无参考帧</strong>可切换「全部」或点击「＋ 上传入库」添加参考帧图片。</div>`;
+    return;
+  }
+  el.innerHTML = fVisible.map((it, i) => {
+    const sk = selKey(cfg.key, "frame", it.id);
+    const isSel = selectedIds.has(sk);
+    return `
+    <div class="card ${isSel ? "selected" : ""}" onclick="${selectMode ? `toggleCardSelect('${esc(cfg.key)}','frame','${esc(it.id)}',event)` : ""}">
+      <div class="thumb" onclick="${selectMode ? "" : `openDlg(${i})`}">
+        <img src="${esc(cfg.frameBase + it.file)}" loading="lazy" alt="${esc(it.title)}">
+        <span class="badge ${cfg.badgeClass}">${esc(it.id)} · ${esc(it.tag)} · 已入库</span>
+        <div class="select-check" onclick="toggleCardSelect('${esc(cfg.key)}','frame','${esc(it.id)}',event)">${isSel ? "✓" : ""}</div>
+      </div>
+      <div class="meta">
+        <h3>${esc(it.title)}</h3>
+        <div class="src">${esc(it.src)}</div>
+        <p>${esc(it.note)}</p>
+        ${API_ENABLED ? `
+        <div class="card-foot" onclick="event.stopPropagation()">
+          <button class="sm" onclick="openEditModal('${esc(cfg.key)}','frame','${esc(it.id)}')">编辑</button>
+          <button class="sm danger" onclick="confirmDeleteOne('${esc(cfg.key)}','frame','${esc(it.id)}','${esc(it.title)}')">移入回收站</button>
+        </div>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderSfx() {
+  const sfxCfg = getSfxCfg();
+  const list = sfxGroup === "ALL" ? sfxCfg.items : sfxCfg.items.filter(s => s.g === sfxGroup);
+  const el = document.getElementById("sfxgrid");
+  if (!el) return;
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-box" style="grid-column:1/-1"><strong>${sfxGroup === "ALL" ? "音效库暂时还是空的" : "当前音效分类暂无音频"}</strong>点击右上角「＋ 上传音效」可一次拖入多个 .mp3 / .wav / .m4a 音频入库，入库后即可点播试听并一键复制音效 ID 绑定到动效骨架。</div>`;
+    return;
+  }
+  el.innerHTML = list.map(s => {
+    const sk = selKey("global", "sfx", s.id);
+    const isSel = selectedIds.has(sk);
+    const srcUrl = (sfxCfg.base || "音效库/") + s.file;
+    return `
+    <div class="sfx-card ${isSel ? "selected" : ""}" onclick="${selectMode ? `toggleCardSelect('global','sfx','${esc(s.id)}',event)` : ""}">
+      <div class="select-check" onclick="toggleCardSelect('global','sfx','${esc(s.id)}',event)">${isSel ? "✓" : ""}</div>
+      <div class="sfx-head">
+        <div>
+          <h3 class="sfx-title">${esc(s.name)}</h3>
+          <div class="sfx-meta-row" style="margin-top:5px;">
+            <span class="sfx-chip">${esc(s.id)}</span>
+            <span>${esc(s.tag || s.g)}</span>
+            <span>· ${esc(s.src || "")}</span>
+          </div>
+        </div>
+      </div>
+      <audio class="sfx-audio" id="sfx-aud-${esc(s.id)}" controls preload="metadata" onclick="event.stopPropagation()">
+        <source src="${esc(srcUrl)}">
+      </audio>
+      ${s.note ? `<p class="sfx-note">${esc(s.note)}</p>` : ""}
+      <div class="sfx-foot" onclick="event.stopPropagation()">
+        <button class="sm primary" onclick="playSfxOne('${esc(s.id)}')">▶ 试听</button>
+        <button class="sm" onclick="copySfxId('${esc(s.id)}','${esc(s.name)}')">📋 复制ID</button>
+        <span class="spacer"></span>
+        ${API_ENABLED ? `
+          <button class="sm" onclick="openEditModal('global','sfx','${esc(s.id)}')">编辑</button>
+          <button class="sm danger" onclick="confirmDeleteOne('global','sfx','${esc(s.id)}','${esc(s.name)}')">删除</button>
+        ` : ""}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function playSfxOne(id) {
+  document.querySelectorAll(".sfx-audio").forEach(a => {
+    if (a.id !== "sfx-aud-" + id) { a.pause(); a.currentTime = 0; }
+  });
+  const aud = document.getElementById("sfx-aud-" + id);
+  if (aud) { aud.currentTime = 0; aud.play(); }
+}
+
+function copySfxId(id, name) {
+  const txt = `${id} (${name})`;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(id).then(() => toast(`已复制音效 ID：${txt}`, "ok")).catch(() => toast(`音效 ID：${id}`, "ok"));
+  } else {
+    toast(`音效 ID：${id}`, "ok");
+  }
+}
+
+function openDlg(i) {
+  if (!fVisible.length) return;
+  const cfg = getCfg();
+  fIdx = (i + fVisible.length) % fVisible.length;
+  const it = fVisible[fIdx];
+  document.getElementById("big").src = cfg.frameBase + it.file;
+  document.getElementById("dcap").textContent = `${it.id}｜[${it.tag}] ${it.title}（${it.src}）— ${it.note}`;
+  const dlg = document.getElementById("dlg");
+  if (!dlg.open) dlg.showModal();
+}
+
+// ==================== SELECTION & BATCH DELETE ====================
+
+function setSelectMode(on) {
+  selectMode = on;
+  document.body.classList.toggle("select-mode", on);
+  const btn = document.getElementById("btnToggleSelect");
+  btn.classList.toggle("active", on);
+  btn.textContent = on ? "✓ 批量模式中" : "☑ 批量删除";
+  if (!on) selectedIds.clear();
+  renderCurrentActiveGrid();
+  updateBatchBar();
+}
+
+function clearSelection() {
+  selectedIds.clear();
+  updateBatchBar();
+}
+
+function updateBatchBar() {
+  const bar = document.getElementById("batchBar");
+  const show = selectMode && curKindForTab() !== null;
+  bar.classList.toggle("show", show);
+  const kind = curKindForTab();
+  const activeStyleKey = kind === "sfx" ? "global" : curStyle;
+  const activeSel = [...selectedIds].filter(k => k.startsWith(`${activeStyleKey}::${kind}::`));
+  document.getElementById("batchCount").textContent = `已选 ${activeSel.length} 项`;
+  document.getElementById("btnBatchDelete").disabled = activeSel.length === 0;
+}
+
+document.getElementById("btnToggleSelect").onclick = () => {
+  if (curKindForTab() === null) {
+    toast("请先切换到「动效模块 / 动效切片 / 参考帧 / 音效库」标签页", "err");
+    return;
+  }
+  setSelectMode(!selectMode);
+};
+
+document.getElementById("btnSelectAll").onclick = () => {
+  const cfg = getCfg();
+  const kind = curKindForTab();
+  if (!kind) return;
+  let items = [];
+  const skey = kind === "sfx" ? "global" : cfg.key;
+  if (kind === "module") items = (cfg.enableModFilters && modGroup !== "ALL") ? cfg.modules.filter(m => m.g === modGroup) : cfg.modules;
+  else if (kind === "clip") items = mGroup === "ALL" ? cfg.clips : cfg.clips.filter(c => c.g === mGroup);
+  else if (kind === "frame") items = fVisible;
+  else if (kind === "sfx") {
+    const sfxCfg = getSfxCfg();
+    items = sfxGroup === "ALL" ? sfxCfg.items : sfxCfg.items.filter(s => s.g === sfxGroup);
+  }
+  items.forEach(it => selectedIds.add(selKey(skey, kind, it.id)));
+  renderCurrentActiveGrid();
+  updateBatchBar();
+};
+
+document.getElementById("btnClearSel").onclick = () => {
+  clearSelection();
+  renderCurrentActiveGrid();
+};
+
+document.getElementById("btnExitSelect").onclick = () => setSelectMode(false);
+
+document.getElementById("btnBatchDelete").onclick = async () => {
+  const kind = curKindForTab();
+  if (!kind) return;
+  const skey = kind === "sfx" ? "global" : curStyle;
+  const prefix = `${skey}::${kind}::`;
+  const ids = [...selectedIds].filter(k => k.startsWith(prefix)).map(k => k.slice(prefix.length));
+  if (!ids.length) return;
+  if (!confirm(`确定将选中的 ${ids.length} 个条目移入「风格库/_回收站」吗？\n\n文件不会彻底销毁，随时可在回收站一键还原。`)) return;
+  await executeDelete(skey, kind, ids);
+  setSelectMode(false);
+};
+
+async function confirmDeleteOne(style, kind, id, title) {
+  if (!confirm(`确定将「${id} · ${title}」移入「风格库/_回收站」吗？\n\n可在回收站里随时一键还原。`)) return;
+  await executeDelete(style, kind, [id]);
+}
+
+async function executeDelete(style, kind, ids) {
+  try {
+    const res = await fetch("/api/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ style, kind, ids })
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || "删除失败");
+    toast(`已移入 风格库/_回收站（${json.deletedCount} 项）`, "ok");
+    await reloadData(true);
+  } catch (err) {
+    toast("删除失败：" + err.message, "err");
+  }
+}
+
+// ==================== UPLOAD MODAL ====================
+
+function openUploadModal(forceStyle = null, forceKind = null, forceGroup = null) {
+  if (!API_ENABLED) {
+    toast("当前为只读模式，请通过「打开剪辑风格库.command」启动工作台", "err");
+    return;
+  }
+  const stSel = document.getElementById("upStyle");
+  stSel.innerHTML = Object.values(HUB.styles).map(s =>
+    `<option value="${esc(s.key)}">${esc(s.name)}（${esc(s.dir)}）</option>`
+  ).join("");
+  const resolvedStyle = (forceStyle && forceStyle !== "global") ? forceStyle : curStyle;
+  const resolvedKind = forceKind || curKindForTab() || "frame";
+  const resolvedGroup = forceGroup || (
+    resolvedKind === "frame" && fGroup !== "ALL" ? fGroup :
+    (resolvedKind === "clip" && mGroup !== "ALL" ? mGroup :
+    (resolvedKind === "module" && modGroup !== "ALL" ? modGroup :
+    (resolvedKind === "sfx" && sfxGroup !== "ALL" ? sfxGroup : "")))
+  );
+
+  pendingFiles = [];
+  document.getElementById("uploadForm").reset();
+  stSel.value = resolvedStyle;
+  document.getElementById("upKind").value = resolvedKind;
+  renderPendingFiles();
+  syncUploadFormUI(resolvedGroup);
+  document.getElementById("uploadDlg").showModal();
+}
+
+function closeUploadModal() {
+  document.getElementById("uploadDlg").close();
+}
+
+function syncUploadFormUI(preferredGroup = "") {
+  const styleKey = document.getElementById("upStyle").value;
+  const kind = document.getElementById("upKind").value;
+  const scfg = HUB.styles[styleKey];
+  const fileInput = document.getElementById("upFiles");
+  const hint = document.getElementById("dropHint");
+
+  document.getElementById("upStyle").disabled = (kind === "sfx");
+
+  if (kind === "frame") {
+    fileInput.accept = ".jpg,.jpeg,.png,.webp,.gif,.avif";
+    fileInput.multiple = true;
+    hint.textContent = "支持 .jpg / .png / .webp（可一次多选或拖入多张图片批量入库）";
+  } else if (kind === "clip") {
+    fileInput.accept = ".mp4,.mov,.webm,.m4v";
+    fileInput.multiple = false;
+    hint.textContent = "支持 .mp4 / .mov / .webm（上传后自动生成首帧封面，也可下方指定封面）";
+  } else if (kind === "sfx") {
+    fileInput.accept = ".mp3,.wav,.m4a,.ogg,.flac,.aac";
+    fileInput.multiple = true;
+    hint.textContent = "支持 .mp3 / .wav / .m4a / .ogg（全局共享音效库 · 支持一次拖入多个音频批量上传）";
+  } else {
+    fileInput.accept = ".html,.htm";
+    fileInput.multiple = false;
+    hint.textContent = "支持 .html 可复用动效模块文件";
+  }
+
+  const showGroup = (kind !== "module") || Boolean(scfg && scfg.enableModFilters);
+  document.getElementById("upPosterWrap").style.display = kind === "clip" ? "flex" : "none";
+  document.getElementById("upPreviewWrap").style.display = kind === "module" ? "flex" : "none";
+  document.getElementById("upGroupRow").style.gridTemplateColumns = showGroup ? "1fr 1fr" : "1fr";
+  document.getElementById("upGroupSelect").parentElement.style.display = showGroup ? "flex" : "none";
+
+  if (showGroup) {
+    const filters = kind === "sfx"
+      ? (getSfxCfg().filters || [])
+      : (scfg ? (kind === "frame" ? scfg.fFilters : scfg.mFilters) : []);
+    const gSel = document.getElementById("upGroupSelect");
+    gSel.innerHTML = filters.map(([k, label]) => `<option value="${esc(k)}">${esc(label)}</option>`).join("") +
+      `<option value="__NEW__">＋ 新建自定义分组…</option>`;
+    if (preferredGroup && filters.some(([k]) => k === preferredGroup)) {
+      gSel.value = preferredGroup;
+    }
+    document.getElementById("upCustomGroupWrap").style.display = "none";
+  }
+}
+
+document.getElementById("upStyle").onchange = () => syncUploadFormUI();
+document.getElementById("upKind").onchange = () => {
+  pendingFiles = [];
+  renderPendingFiles();
+  syncUploadFormUI();
+};
+document.getElementById("upGroupSelect").onchange = e => {
+  document.getElementById("upCustomGroupWrap").style.display = e.target.value === "__NEW__" ? "flex" : "none";
+};
+
+const dropzone = document.getElementById("dropzone");
+const upFilesInput = document.getElementById("upFiles");
+dropzone.onclick = () => upFilesInput.click();
+upFilesInput.onchange = e => {
+  addPickedFiles(e.target.files);
+  upFilesInput.value = "";
+};
+dropzone.ondragover = e => { e.preventDefault(); dropzone.classList.add("dragover"); };
+dropzone.ondragleave = () => dropzone.classList.remove("dragover");
+dropzone.ondrop = e => {
+  e.preventDefault();
+  dropzone.classList.remove("dragover");
+  addPickedFiles(e.dataTransfer.files);
+};
+
+function addPickedFiles(fileList) {
+  const kind = document.getElementById("upKind").value;
+  const arr = Array.from(fileList || []);
+  if (!arr.length) return;
+  if (kind === "frame" || kind === "sfx") {
+    pendingFiles = pendingFiles.concat(arr);
+  } else {
+    pendingFiles = [arr[0]];
+  }
+  renderPendingFiles();
+}
+
+function renderPendingFiles() {
+  const wrap = document.getElementById("upFileList");
+  if (!pendingFiles.length) {
+    wrap.innerHTML = "";
+    return;
+  }
+  wrap.innerHTML = pendingFiles.map((f, idx) => `
+    <div class="file-chip">
+      <span class="fname">${esc(f.name)}</span>
+      <span class="fsize">${formatBytes(f.size)}</span>
+      <button type="button" class="sm" onclick="removePendingFile(${idx})">移除</button>
+    </div>
+  `).join("");
+}
+
+function removePendingFile(idx) {
+  pendingFiles.splice(idx, 1);
+  renderPendingFiles();
+}
+
+document.getElementById("uploadForm").onsubmit = async e => {
+  e.preventDefault();
+  if (!pendingFiles.length) {
+    toast("请先选择或拖入要上传的文件", "err");
+    return;
+  }
+  const btn = document.getElementById("btnSubmitUpload");
+  btn.disabled = true;
+  const style = document.getElementById("upStyle").value;
+  const kind = document.getElementById("upKind").value;
+  const rawId = document.getElementById("upId").value.trim();
+  const rawTitle = document.getElementById("upTitle").value.trim();
+  const gSel = document.getElementById("upGroupSelect").value;
+  const gVal = gSel === "__NEW__" ? (document.getElementById("upCustomGroup").value.trim() || "自定义") : gSel;
+  const tag = document.getElementById("upTag").value.trim();
+  const src = document.getElementById("upSrc").value.trim();
+  const note = document.getElementById("upNote").value.trim();
+  const preview = document.getElementById("upPreview").value.trim();
+  const posterInput = document.getElementById("upPosterFile");
+
+  try {
+    let uploadedCount = 0;
+    let lastItem = null;
+    for (let i = 0; i < pendingFiles.length; i++) {
+      const f = pendingFiles[i];
+      btn.textContent = `正在上传 (${i + 1}/${pendingFiles.length})…`;
+      const meta = {
+        style,
+        kind,
+        filename: f.name,
+        id: pendingFiles.length === 1 ? rawId : "",
+        title: pendingFiles.length === 1 ? rawTitle : "",
+        name: pendingFiles.length === 1 ? rawTitle : "",
+        g: (kind !== "module" || (HUB.styles[style] && HUB.styles[style].enableModFilters)) ? gVal : "",
+        tag: tag || (kind === "module" ? (gVal || "自定义模块") : gVal),
+        src,
+        note,
+        preview
+      };
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "X-Upload-Meta": b64Utf8(meta)
+        },
+        body: f
+      });
+      const json = await res.json();
+      if (!json.ok) throw new Error(`${f.name}: ${json.error || "上传失败"}`);
+      lastItem = json.item;
+      uploadedCount++;
+    }
+
+    // 如果切片附带了自定义封面图，继续上传封面
+    if (kind === "clip" && lastItem && posterInput.files && posterInput.files[0]) {
+      const pf = posterInput.files[0];
+      btn.textContent = "正在上传自定义封面…";
+      const pres = await fetch("/api/upload-poster", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "X-Upload-Meta": b64Utf8({ style, id: lastItem.id, filename: pf.name })
+        },
+        body: pf
+      });
+      const pjson = await pres.json();
+      if (!pjson.ok) throw new Error("封面上传失败：" + pjson.error);
+    }
+
+    closeUploadModal();
+    if (kind !== "sfx") curStyle = style;
+    const targetTab = { frame: "frames", clip: "motions", module: "modules", sfx: "sfx" }[kind];
+    activateTab(targetTab);
+    await reloadData(true);
+    toast(`上传成功！已入库 ${uploadedCount} 个文件`, "ok");
+  } catch (err) {
+    toast("上传失败：" + err.message, "err");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "开始上传入库";
+  }
+};
+
+// ==================== EDIT MODAL ====================
+
+function openEditModal(style, kind, id) {
+  let item = null;
+  let showGroup = true;
+  if (kind === "sfx") {
+    item = getSfxCfg().items.find(x => String(x.id) === String(id));
+  } else {
+    const scfg = HUB.styles[style];
+    const listKey = { frame: "frames", clip: "clips", module: "modules" }[kind];
+    item = scfg[listKey].find(x => String(x.id) === String(id));
+    showGroup = (kind !== "module" || scfg.enableModFilters);
+  }
+  if (!item) return;
+  editingCtx = { style, kind, id };
+  document.getElementById("editTitleHead").textContent = `编辑 ${item.id}`;
+  document.getElementById("edName").value = kind === "frame" ? (item.title || "") : (item.name || "");
+  document.getElementById("edGroup").value = item.g || "";
+  document.getElementById("edTag").value = item.tag || "";
+  document.getElementById("edSrc").value = item.src || "";
+  document.getElementById("edNote").value = item.note || "";
+  document.getElementById("edPreview").value = item.preview || "";
+  document.getElementById("edGroupField").style.display = showGroup ? "flex" : "none";
+  document.getElementById("edPreviewField").style.display = kind === "module" ? "flex" : "none";
+  document.getElementById("editDlg").showModal();
+}
+
+document.getElementById("editForm").onsubmit = async e => {
+  e.preventDefault();
+  if (!editingCtx) return;
+  const { style, kind, id } = editingCtx;
+  const nameVal = document.getElementById("edName").value.trim();
+  const patch = {
+    tag: document.getElementById("edTag").value.trim(),
+    src: document.getElementById("edSrc").value.trim(),
+    note: document.getElementById("edNote").value.trim()
+  };
+  if (kind === "frame") {
+    patch.title = nameVal;
+    patch.g = document.getElementById("edGroup").value.trim();
+  } else if (kind === "clip" || kind === "sfx") {
+    patch.name = nameVal;
+    patch.g = document.getElementById("edGroup").value.trim();
+  } else {
+    patch.name = nameVal;
+    patch.preview = document.getElementById("edPreview").value.trim();
+    if (HUB.styles[style] && HUB.styles[style].enableModFilters) {
+      patch.g = document.getElementById("edGroup").value.trim();
+    }
+  }
+  try {
+    const res = await fetch("/api/update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ style, kind, id, patch })
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || "保存失败");
+    document.getElementById("editDlg").close();
+    await reloadData(true);
+    toast("修改已保存并同步清单", "ok");
+  } catch (err) {
+    toast("保存失败：" + err.message, "err");
+  }
+};
+
+// ==================== TRASH TAB ====================
+
+async function loadTrash() {
+  const el = document.getElementById("trashgrid");
+  if (!API_ENABLED) {
+    el.innerHTML = `<div class="empty-box" style="grid-column:1/-1"><strong>只读模式下无法查看回收站</strong>请双击「打开剪辑风格库.command」启动本地服务。</div>`;
+    return;
+  }
+  try {
+    const res = await fetch("/api/trash", { cache: "no-store" });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || "读取失败");
+    const items = json.items || [];
+    document.getElementById("tabBtnTrash").textContent = `6. 回收站 (${items.length})`;
+    if (!items.length) {
+      el.innerHTML = `<div class="empty-box" style="grid-column:1/-1"><strong>回收站是空的</strong>删除的参考帧、动效切片、模块和音效都会暂存在 <code>风格库/_回收站/</code> 中，方便随时还原。</div>`;
+      return;
+    }
+    const kindName = { frame: "原片参考帧", clip: "原片动效切片", module: "可复用动效模块", sfx: "全局共享音效" };
+    el.innerHTML = items.map(t => {
+      const it = t.item || {};
+      const title = it.title || it.name || it.id || t.trashId;
+      let thumbHtml = `<div class="html-ph">无预览</div>`;
+      if (t.previewType === "image") thumbHtml = `<img src="${esc(t.previewUrl)}" loading="lazy" alt="${esc(title)}">`;
+      else if (t.previewType === "video") thumbHtml = `<video src="${esc(t.previewUrl)}" controls muted playsinline preload="metadata"></video>`;
+      else if (t.previewType === "html") thumbHtml = `<div class="html-ph">HTML 模块<br>${esc(it.id || "")}</div>`;
+      else if (t.previewType === "audio") thumbHtml = `<div class="html-ph">🔊 音效<br><audio controls src="${esc(t.previewUrl)}" style="width:92%;margin-top:10px;"></audio></div>`;
+      return `
+      <div class="card">
+        <div class="trash-thumb">
+          ${thumbHtml}
+          <span class="badge red">${esc(t.styleName || t.style)} · ${esc(kindName[t.kind] || t.kind)}</span>
+        </div>
+        <div class="meta">
+          <h3>${esc(it.id ? it.id + " · " : "")}${esc(title)}</h3>
+          <div class="src">删除于 ${esc(t.deletedAt || "")}</div>
+          <p>${esc(it.note || "")}</p>
+          <div class="card-foot">
+            <button class="sm ok-btn" onclick="restoreTrash('${esc(t.trashId)}','${esc(title)}')">↩ 一键还原</button>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+  } catch (err) {
+    toast("加载回收站失败：" + err.message, "err");
+  }
+}
+
+async function restoreTrash(trashId, title) {
+  try {
+    const res = await fetch("/api/trash/restore", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ trashIds: [trashId] })
+    });
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || "还原失败");
+    toast(`已还原「${title}」`, "ok");
+    await reloadData(true);
+    await loadTrash();
+  } catch (err) {
+    toast("还原失败：" + err.message, "err");
+  }
+}
+
+// ==================== TABS & GLOBAL EVENTS ====================
+
+function activateTab(tabName) {
+  curTab = tabName;
+  document.querySelectorAll("#mainTabs button").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+  document.querySelectorAll(".pane").forEach(p => p.classList.remove("show"));
+  document.getElementById("tab-" + tabName).classList.add("show");
+  if (curKindForTab() === null && selectMode) setSelectMode(false);
+  updateBatchBar();
+  if (tabName === "trash") loadTrash();
+}
+
+document.querySelectorAll("#mainTabs button").forEach(btn => {
+  btn.onclick = () => activateTab(btn.dataset.tab);
+});
+
+document.getElementById("btnOpenUpload").onclick = () => openUploadModal();
+document.getElementById("btnRefresh").onclick = async () => {
+  await reloadData(true);
+  toast("已刷新本地最新数据", "ok");
+};
+document.getElementById("btnReloadTrash").onclick = () => loadTrash();
+
+document.getElementById("prev").onclick = () => openDlg(fIdx - 1);
+document.getElementById("next").onclick = () => openDlg(fIdx + 1);
+document.getElementById("close").onclick = () => document.getElementById("dlg").close();
+document.getElementById("dlg").onkeydown = e => {
+  if (e.key === "ArrowLeft") openDlg(fIdx - 1);
+  if (e.key === "ArrowRight") openDlg(fIdx + 1);
+};
+
+initApp();
+</script>
+</body>
+</html>

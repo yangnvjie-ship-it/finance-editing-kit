@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-R02 连环新闻双卡对向滑入叠拍（骨架模块）</title>
+<link rel="stylesheet" href="../../字体/字体表.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #07090d; overflow: hidden;
+  }
+  .viewport-shell {
+    position: relative; width: 100vw; height: 100vh; overflow: hidden;
+  }
+  .stage {
+    width: 1080px; height: 1920px;
+    flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate;
+    transform-origin: center center;
+    background: #141820;
+    color: #161920;
+    font-family: var(--xl-font-sans, "PingFang SC", sans-serif);
+    --cn-grad-start: #4A85D8;
+    --cn-grad-end: #7A5ED6;
+  }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.72);
+    pointer-events: none; z-index: 95; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* 独立预览底景（模拟前镜明亮实拍在 0.6s 内顺滑压暗虚化；ChatCut 态自动透明交给 V1 实拍轨） */
+  .bg-scene {
+    position: absolute; inset: 0; z-index: 1;
+    background:
+      radial-gradient(ellipse 80% 45% at 50% 30%, #4b6e9e 0%, #2a3c56 42%, #191e27 78%, #101318 100%);
+    will-change: filter, opacity;
+  }
+  .bg-grid-detail {
+    position: absolute; inset: 0; opacity: 0.22;
+    background-image:
+      linear-gradient(90deg, rgba(255,255,255,0.08) 1px, transparent 1px),
+      linear-gradient(rgba(255,255,255,0.08) 1px, transparent 1px);
+    background-size: 72px 72px;
+  }
+  .bg-dim-veil {
+    position: absolute; inset: 0; z-index: 2;
+    background: linear-gradient(180deg, rgba(16,19,26,0.72) 0%, rgba(28,32,38,0.62) 55%, rgba(18,20,24,0.82) 100%);
+    opacity: 0;
+    will-change: opacity;
+  }
+  .stage.is-chatcut {
+    background: transparent;
+  }
+  .stage.is-chatcut .bg-scene {
+    display: none;
+  }
+  .stage.is-chatcut .bg-dim-veil {
+    background: rgba(12, 15, 22, 0.56);
+  }
+
+  /* 通用印刷白纸新闻卡片样式 */
+  .news-card {
+    position: absolute;
+    background: linear-gradient(155deg, #FBFBFD 0%, #F1F3F6 68%, #E6E9EF 100%);
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    overflow: hidden;
+    will-change: transform, filter, opacity;
+    transform-origin: center center;
+  }
+  .news-card::after {
+    content: "";
+    position: absolute; inset: 0; pointer-events: none;
+    opacity: 0.04; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* 卡片 1：左上方底卡，微顺时针倾斜 */
+  .card-1 {
+    left: 54px;
+    top: 244px;
+    width: 920px;
+    padding: 34px 44px 30px;
+    z-index: 12;
+    box-shadow:
+      0 26px 64px rgba(0, 0, 0, 0.46),
+      0 6px 18px rgba(0, 0, 0, 0.24);
+  }
+
+  /* 卡片 2：右下方前景叠压卡，微逆时针倾斜 + 更深物理投影 */
+  .card-2 {
+    left: 162px;
+    top: 534px;
+    width: 896px;
+    padding: 40px 46px 34px;
+    z-index: 20;
+    box-shadow:
+      -18px 28px 68px rgba(0, 0, 0, 0.48),
+      0 10px 26px rgba(0, 0, 0, 0.28);
+  }
+
+  .card-kicker {
+    font: 700 16px/1.2 "Helvetica Neue", var(--xl-font-sans);
+    color: #3D434E;
+    letter-spacing: 0.3px;
+    margin-bottom: 10px;
+  }
+  .card-en-h1 {
+    font: 700 34px/1.18 "Helvetica Neue", "Arial", var(--xl-font-sans);
+    color: #101216;
+    letter-spacing: -0.5px;
+    margin-bottom: 10px;
+  }
+  .card-2 .card-en-h1 {
+    font-size: 36px;
+    line-height: 1.16;
+    margin-bottom: 16px;
+  }
+  .card-en-sub {
+    font: 400 20px/1.38 "Helvetica Neue", var(--xl-font-sans);
+    color: #5C6370;
+    margin-bottom: 16px;
+  }
+
+  /* 标志性蓝紫渐变斜体中文总结大字 */
+  .card-cn-title {
+    font-family: var(--xl-font-sub, "XLGuanHei", var(--xl-font-sans));
+    font-size: 48px;
+    line-height: 1.24;
+    letter-spacing: 1px;
+    margin: 6px 0 22px;
+    background: linear-gradient(92deg, var(--cn-grad-start) 0%, var(--cn-grad-end) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    display: inline-block;
+  }
+  .card-2 .card-cn-title {
+    font-size: 46px;
+    margin: 2px 0 22px;
+  }
+
+  /* 彭博风方点要点列表 */
+  .card-bullets {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+  .card-bullets li {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font: 400 20px/1.35 "Helvetica Neue", var(--xl-font-sans);
+    color: #2B303A;
+  }
+  .card-bullets li::before {
+    content: "■";
+    font-size: 11px;
+    color: #161920;
+    flex: none;
+    transform: translateY(-2px);
+  }
+
+  /* 新闻实拍配图区（支持传入真实图片 URL，未传时展示干净的新闻纪实摄影占位） */
+  .card-photo-wrap {
+    width: 100%;
+    aspect-ratio: 16 / 9.2;
+    border-radius: 3px;
+    overflow: hidden;
+    position: relative;
+    background: #1B2330;
+  }
+  .card-1 .card-photo-wrap {
+    aspect-ratio: 16 / 8.8;
+  }
+  .card-photo-wrap img {
+    width: 100%; height: 100%;
+    object-fit: cover; display: block;
+  }
+
+  /* 纪实摄影风内置矢量占位（无外部依赖，直接体现明暗层次与真实感） */
+  .photo-placeholder {
+    width: 100%; height: 100%;
+    position: relative; overflow: hidden;
+    display: flex; align-items: flex-end; justify-content: flex-start;
+  }
+  .photo-ph-1 {
+    background: linear-gradient(180deg, #b8c2d1 0%, #d9d6d0 46%, #8e8a86 52%, #4e4d52 100%);
+  }
+  .photo-ph-2 {
+    background:
+      radial-gradient(circle at 36% 42%, #2769d4 0%, #102a68 38%, #091229 76%, #050914 100%);
+  }
+  .photo-caption {
+    margin-top: 10px;
+    font: italic 400 15px/1.3 "Helvetica Neue", var(--xl-font-sans);
+    color: #6B7280;
+  }
+
+  /* 右上角主讲人圆窗（始终位于卡片最顶层；ChatCut 态自动隐藏） */
+  .pip-circle {
+    position: absolute;
+    right: 110px;
+    top: 244px;
+    width: 244px;
+    height: 244px;
+    border-radius: 50%;
+    z-index: 40;
+    border: 4px solid rgba(255, 255, 255, 0.94);
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.36);
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 34%, #d6dbe3 0%, #aeb7c4 52%, #7d8899 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  }
+  .pip-avatar-svg { width: 84%; height: 84%; opacity: 0.85; }
+  .pip-tag {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    font: 600 16px/1 var(--xl-font-sans);
+    color: rgba(255,255,255,0.92);
+    background: rgba(20,26,38,0.58);
+    padding: 5px 12px; border-radius: 99px; white-space: nowrap;
+  }
+
+  /* 独立预览正文字幕（欣意冠黑体铁律；ChatCut 态自动隐藏） */
+  .sub-preview {
+    position: absolute;
+    left: 108px; right: 108px; top: 1458px;
+    z-index: 50;
+    text-align: center;
+    font: 400 54px/1.25 var(--xl-font-sub, "XLGuanHei", sans-serif);
+    color: #FFFFFF;
+    text-shadow:
+      0 3px 10px rgba(0, 0, 0, 0.68),
+      0 1px 3px rgba(0, 0, 0, 0.92);
+    pointer-events: none;
+    letter-spacing: 1px;
+  }
+
+  .stage.is-chatcut .pip-circle,
+  .stage.is-chatcut .sub-preview {
+    display: none !important;
+  }
+
+  .svg-defs { position: absolute; width: 0; height: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true">
+  <defs>
+    <filter id="hBlur1" x="-25%" y="-10%" width="150%" height="120%">
+      <feGaussianBlur id="hBlurNode1" in="SourceGraphic" stdDeviation="0,0" />
+    </filter>
+    <filter id="hBlur2" x="-25%" y="-10%" width="150%" height="120%">
+      <feGaussianBlur id="hBlurNode2" in="SourceGraphic" stdDeviation="0,0" />
+    </filter>
+  </defs>
+</svg>
+
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="safe-guide"></div>
+
+    <!-- 背景层 -->
+    <div class="bg-scene" id="bgScene">
+      <div class="bg-grid-detail"></div>
+    </div>
+    <div class="bg-dim-veil" id="bgDimVeil"></div>
+
+    <!-- 卡片 1：左上方先滑入底卡 -->
+    <section class="news-card card-1" id="card1">
+      <div class="card-kicker" id="c1Kicker">Transport</div>
+      <h2 class="card-en-h1" id="c1EnTitle"></h2>
+      <p class="card-en-sub" id="c1EnSub"></p>
+      <div class="card-cn-title" id="c1CnTitle"></div>
+      <div class="card-photo-wrap" id="c1PhotoWrap"></div>
+      <div class="photo-caption" id="c1Caption"></div>
+    </section>
+
+    <!-- 卡片 2：右下方错峰对向叠拍卡 -->
+    <section class="news-card card-2" id="card2">
+      <h2 class="card-en-h1" id="c2EnTitle"></h2>
+      <div class="card-cn-title" id="c2CnTitle"></div>
+      <ul class="card-bullets" id="c2Bullets"></ul>
+      <div class="card-photo-wrap" id="c2PhotoWrap"></div>
+      <div class="photo-caption" id="c2Caption"></div>
+    </section>
+
+    <!-- 右上角圆窗占位 -->
+    <div class="pip-circle" id="pipCircle">
+      <svg class="pip-avatar-svg" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="74" r="36" fill="#2c3545" />
+        <path d="M36 196 C38 144, 68 124, 100 124 C132 124, 162 144, 164 196 Z" fill="#2c3545" />
+      </svg>
+      <span class="pip-tag">主讲人圆窗</span>
+    </div>
+
+    <!-- 独立预览字幕占位 -->
+    <div class="sub-preview" id="subPreview"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById && root.getElementById("stage")) ||
+    (root.querySelector && root.querySelector("#stage")) ||
+    document.getElementById("stage");
+  if (!stage) return;
+
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/{
+    "duration": 4.4,
+    "cnGradStart": "#4A85D8",
+    "cnGradEnd": "#7A5ED6",
+    "card1": {
+      "kicker": "Markets",
+      "enTitle": "Founder Sells $150M Stake in Commercial Venture",
+      "enSub": "Major shareholder reduces holdings while retaining 24% voting stake",
+      "cnTitle": "高位首轮减持套现 1.5 亿美元",
+      "imgUrl": "",
+      "caption": "Editorial File Photo · Financial Times"
+    },
+    "card2": {
+      "enTitle": "Billionaire Founder Sells Another $300 Million Stake",
+      "cnTitle": "再度卖股，二次套现 3 亿美元",
+      "bullets": [
+        "Offloaded more than $1 billion in total during the market rally",
+        "Proceeds redirected to support core travel and leisure businesses"
+      ],
+      "imgUrl": "",
+      "caption": "Market Briefing · Photographer: Archive / Bloomberg"
+    },
+    "c1Angle": 5.2,
+    "c2Angle": -3.2,
+    "tDimStart": 0.06,
+    "tDimDur": 0.56,
+    "tC1Start": 0.10,
+    "tC1Dur": 0.50,
+    "tC2Start": 0.50,
+    "tC2Dur": 0.48,
+    "c2DriftX": -44,
+    "c2DriftScale": 0.038,
+    "showPip": true,
+    "sub1": "然后在 21 年的高位",
+    "sub2": "连续卖了两轮股票",
+    "sub3": "前后陆续套现了手里大部分股份",
+    "sfxCues": [
+      { "t": 0.10, "cat": "滑入转场", "action": "左卡带动态模糊高速滑入", "sfxId": "" },
+      { "t": 0.50, "cat": "纸张书写", "action": "右卡错峰对向叠拍落定", "sfxId": "" }
+    ]
+  }/*__PARAMS_END__*/;
+
+  const state = Object.assign({}, DEFAULT_PARAMS, {
+    showSafe: false,
+    playing: true,
+    t: 0
+  });
+
+  const els = {
+    bgScene: stage.querySelector("#bgScene"),
+    bgDimVeil: stage.querySelector("#bgDimVeil"),
+    card1: stage.querySelector("#card1"),
+    card2: stage.querySelector("#card2"),
+    c1Kicker: stage.querySelector("#c1Kicker"),
+    c1EnTitle: stage.querySelector("#c1EnTitle"),
+    c1EnSub: stage.querySelector("#c1EnSub"),
+    c1CnTitle: stage.querySelector("#c1CnTitle"),
+    c1PhotoWrap: stage.querySelector("#c1PhotoWrap"),
+    c1Caption: stage.querySelector("#c1Caption"),
+    c2EnTitle: stage.querySelector("#c2EnTitle"),
+    c2CnTitle: stage.querySelector("#c2CnTitle"),
+    c2Bullets: stage.querySelector("#c2Bullets"),
+    c2PhotoWrap: stage.querySelector("#c2PhotoWrap"),
+    c2Caption: stage.querySelector("#c2Caption"),
+    pipCircle: stage.querySelector("#pipCircle"),
+    subPreview: stage.querySelector("#subPreview"),
+    hBlurNode1: document.getElementById("hBlurNode1"),
+    hBlurNode2: document.getElementById("hBlurNode2")
+  };
+
+  function escHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function renderPhotoSlot(container, imgUrl, variant) {
+    if (imgUrl) {
+      container.innerHTML = `<img src="${escHtml(imgUrl)}" alt="" />`;
+      return;
+    }
+    if (variant === 1) {
+      container.innerHTML = `
+        <div class="photo-placeholder photo-ph-1">
+          <svg viewBox="0 0 800 420" style="width:100%;height:100%;display:block;" aria-hidden="true">
+            <rect width="800" height="230" fill="#c7d1de"/>
+            <rect y="230" width="800" height="190" fill="#5e626b"/>
+            <ellipse cx="420" cy="242" rx="280" ry="26" fill="rgba(20,24,32,0.28)"/>
+            <path d="M120 225 L410 185 L680 218 L630 238 L155 242 Z" fill="#f3f5f8"/>
+            <path d="M350 194 L465 135 L505 142 L430 198 Z" fill="#2d4c7c"/>
+            <rect x="0" y="226" width="800" height="4" fill="rgba(255,255,255,0.4)"/>
+          </svg>
+        </div>`;
+    } else {
+      container.innerHTML = `
+        <div class="photo-placeholder photo-ph-2">
+          <svg viewBox="0 0 800 450" style="width:100%;height:100%;display:block;" aria-hidden="true">
+            <defs>
+              <radialGradient id="gScreen" cx="42%" cy="42%" r="55%">
+                <stop offset="0%" stop-color="#3882f6" stop-opacity="0.78"/>
+                <stop offset="55%" stop-color="#14327a" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="#070e20" stop-opacity="1"/>
+              </radialGradient>
+            </defs>
+            <rect width="800" height="450" fill="url(#gScreen)"/>
+            <rect x="46" y="34" width="290" height="190" rx="8" fill="rgba(56,130,246,0.24)" stroke="rgba(147,197,253,0.38)" stroke-width="2"/>
+            <rect x="470" y="42" width="280" height="220" rx="8" fill="rgba(37,99,235,0.22)" stroke="rgba(147,197,253,0.32)" stroke-width="2"/>
+            <polyline points="72,175 135,148 188,162 246,102 312,118" fill="none" stroke="#60a5fa" stroke-width="5"/>
+            <circle cx="408" cy="198" r="68" fill="#d9a679"/>
+            <path d="M350 184 C354 134, 462 134, 466 184 C450 156, 366 156, 350 184 Z" fill="#e8e2d0"/>
+            <path d="M262 450 C272 332, 336 286, 408 286 C480 286, 544 332, 554 450 Z" fill="#1e3a6e"/>
+          </svg>
+        </div>`;
+    }
+  }
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutQuart(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 4); }
+  function easeOutCubic(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 3); }
+
+  function applyConfig() {
+    stage.style.setProperty("--cn-grad-start", state.cnGradStart || "#4A85D8");
+    stage.style.setProperty("--cn-grad-end", state.cnGradEnd || "#7A5ED6");
+    stage.classList.toggle("show-safe", !!state.showSafe);
+
+    const c1 = state.card1 || {};
+    els.c1Kicker.textContent = c1.kicker || "";
+    els.c1Kicker.style.display = c1.kicker ? "block" : "none";
+    els.c1EnTitle.textContent = c1.enTitle || "";
+    els.c1EnSub.textContent = c1.enSub || "";
+    els.c1EnSub.style.display = c1.enSub ? "block" : "none";
+    els.c1CnTitle.textContent = c1.cnTitle || "";
+    els.c1Caption.textContent = c1.caption || "";
+    renderPhotoSlot(els.c1PhotoWrap, c1.imgUrl, 1);
+
+    const c2 = state.card2 || {};
+    els.c2EnTitle.textContent = c2.enTitle || "";
+    els.c2CnTitle.textContent = c2.cnTitle || "";
+    const bullets = Array.isArray(c2.bullets) ? c2.bullets : [];
+    els.c2Bullets.innerHTML = bullets.map((b) => `<li>${escHtml(b)}</li>`).join("");
+    els.c2Bullets.style.display = bullets.length ? "flex" : "none";
+    els.c2Caption.textContent = c2.caption || "";
+    renderPhotoSlot(els.c2PhotoWrap, c2.imgUrl, 2);
+
+    if (!isChatCut) {
+      els.pipCircle.style.display = state.showPip ? "flex" : "none";
+    }
+  }
+
+  function renderAt(tSec) {
+    const dur = Number(state.duration) || 4.4;
+    const t = Math.max(0, Math.min(dur, tSec));
+    state.t = t;
+
+    // 1. 背景平滑压暗 + 柔焦（0.06s -> 0.62s）
+    const pDim = easeOutCubic((t - state.tDimStart) / Math.max(0.05, state.tDimDur));
+    els.bgDimVeil.style.opacity = (pDim * 0.96).toFixed(3);
+    if (!isChatCut && els.bgScene) {
+      const bgBlur = pDim * 12;
+      els.bgScene.style.filter = bgBlur > 0.2 ? `blur(${bgBlur.toFixed(1)}px) brightness(${(1 - pDim * 0.35).toFixed(3)})` : "none";
+    }
+
+    // 2. 卡片 1：从左侧带水平动态模糊高速滑入 + 摆角落定 + 极轻呼吸（0.10s -> 0.60s）
+    const u1 = clamp01((t - state.tC1Start) / Math.max(0.05, state.tC1Dur));
+    const p1 = easeOutQuart(u1);
+    const drift1P = clamp01((t - (state.tC1Start + state.tC1Dur)) / Math.max(0.5, dur - (state.tC1Start + state.tC1Dur)));
+    const c1X = (1 - p1) * -1120 + drift1P * 14;
+    const c1Y = (1 - p1) * 44 - drift1P * 6;
+    const c1Rot = (state.c1Angle - 4.0) + p1 * 4.0 + drift1P * 0.4;
+    const c1Scale = 0.96 + 0.04 * p1 + drift1P * 0.012;
+    els.card1.style.opacity = u1 > 0 ? "1" : "0";
+    els.card1.style.transform =
+      `translate3d(${c1X.toFixed(1)}px, ${c1Y.toFixed(1)}px, 0) rotate(${c1Rot.toFixed(2)}deg) scale(${c1Scale.toFixed(4)})`;
+
+    let blurX1 = 0;
+    if (u1 > 0.01 && u1 < 0.94) {
+      const vel1 = Math.pow(1 - u1, 2.2) * Math.sin(Math.min(1, u1 * 5) * Math.PI * 0.5);
+      blurX1 = Math.max(0, vel1 * 28);
+    }
+    if (els.hBlurNode1) {
+      if (blurX1 > 0.35) {
+        els.hBlurNode1.setAttribute("stdDeviation", `${blurX1.toFixed(2)},0`);
+        els.card1.style.filter = "url(#hBlur1)";
+      } else {
+        els.hBlurNode1.setAttribute("stdDeviation", "0,0");
+        els.card1.style.filter = "none";
+      }
+    }
+
+    // 3. 卡片 2：晚 0.40s 错峰从右侧对向冲入叠拍 + 到位后接线性余速微飘（0.50s -> 0.98s -> 4.4s）
+    const u2 = clamp01((t - state.tC2Start) / Math.max(0.05, state.tC2Dur));
+    const p2 = easeOutQuart(u2);
+    const drift2P = clamp01((t - (state.tC2Start + state.tC2Dur)) / Math.max(0.5, dur - (state.tC2Start + state.tC2Dur)));
+    const c2X = (1 - p2) * 1160 + drift2P * (Number(state.c2DriftX) || -44);
+    const c2Y = (1 - p2) * 58 + drift2P * 10;
+    const c2Rot = (state.c2Angle + 4.2) - p2 * 4.2 - drift2P * 0.45;
+    const c2Scale = 0.95 + 0.05 * p2 + drift2P * (Number(state.c2DriftScale) || 0.038);
+    els.card2.style.opacity = u2 > 0 ? "1" : "0";
+    els.card2.style.transform =
+      `translate3d(${c2X.toFixed(1)}px, ${c2Y.toFixed(1)}px, 0) rotate(${c2Rot.toFixed(2)}deg) scale(${c2Scale.toFixed(4)})`;
+
+    let blurX2 = 0;
+    if (u2 > 0.01 && u2 < 0.94) {
+      const vel2 = Math.pow(1 - u2, 2.2) * Math.sin(Math.min(1, u2 * 5) * Math.PI * 0.5);
+      blurX2 = Math.max(0, vel2 * 30);
+    }
+    if (els.hBlurNode2) {
+      if (blurX2 > 0.35) {
+        els.hBlurNode2.setAttribute("stdDeviation", `${blurX2.toFixed(2)},0`);
+        els.card2.style.filter = "url(#hBlur2)";
+      } else {
+        els.hBlurNode2.setAttribute("stdDeviation", "0,0");
+        els.card2.style.filter = "none";
+      }
+    }
+
+    // 4. 独立预览字幕跟随节拍
+    if (!isChatCut) {
+      if (t < state.tC2Start + 0.15) els.subPreview.textContent = state.sub1 || "";
+      else if (t < 2.35) els.subPreview.textContent = state.sub2 || "";
+      else els.subPreview.textContent = state.sub3 || "";
+    }
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) {
+    window.addEventListener("resize", fit);
+    fit();
+  }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+
+  applyConfig();
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      applyConfig();
+      renderAt(state.t);
+    });
+  }
+
+  if (qs.has("t")) {
+    state.playing = false;
+    renderAt(Number(qs.get("t")) || 0);
+  } else {
+    renderAt(0);
+  }
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if (state.playing) {
+      const dur = Number(state.duration) || 4.4;
+      let next = state.t + dt;
+      if (next > dur) next = 0;
+      renderAt(next);
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "timeUpdate", t: state.t, duration: dur }, "*");
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") {
+      Object.assign(state, msg.params || {});
+      applyConfig();
+      renderAt(state.t);
+    } else if (msg.type === "seek") {
+      state.playing = false;
+      renderAt(Number(msg.t) || 0);
+    } else if (msg.type === "setPlaying") {
+      state.playing = !!msg.playing;
+      lastTs = performance.now();
+    } else if (msg.type === "replay") {
+      state.playing = true;
+      state.t = 0;
+      lastTs = performance.now();
+      renderAt(0);
+    }
+  });
+
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-R02", duration: state.duration };
+})();
+</script>
+</body>
+</html>

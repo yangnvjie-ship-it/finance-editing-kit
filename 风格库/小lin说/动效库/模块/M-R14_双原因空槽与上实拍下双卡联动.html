@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-R14 双原因空槽揭晓与上实拍下双卡联动（小Lin说动效库）</title>
+<link rel="stylesheet" href="../../字体/字体表.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #07080a; overflow: hidden; }
+  .viewport-shell { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage {
+    width: 1080px; height: 1920px; flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate; transform-origin: center center;
+    background: #0a0b0d;
+    color: #f4f1e8;
+    font-family: var(--xl-font-sans, "PingFang SC", sans-serif);
+    --gold-line: rgba(212, 198, 128, 0.78);
+    --gold-warm: #E5C875;
+  }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.72);
+    pointer-events: none; z-index: 95; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* 暗金演播厅底纹 */
+  .dark-backdrop {
+    position: absolute; inset: 0; z-index: 1;
+    background: radial-gradient(ellipse 92% 58% at 50% 42%, #1d1e20 0%, #0e0f11 60%, #070809 100%);
+  }
+
+  /* ========== 阶段一：居中暗金双原因空槽总框（x:140..940, y:266..1406 安全区内） ========== */
+  .intro-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 15;
+    will-change: transform, opacity;
+  }
+  .intro-frame {
+    position: absolute;
+    left: 140px;
+    top: 266px;
+    width: 800px;
+    height: 1136px;
+    border-radius: 20px;
+    background: linear-gradient(180deg, rgba(12, 13, 15, 0.94) 0%, rgba(8, 9, 11, 0.97) 100%);
+    border: 2px solid var(--gold-line);
+    box-shadow:
+      0 32px 76px rgba(0, 0, 0, 0.75),
+      0 0 28px rgba(212, 198, 128, 0.12);
+    padding: 40px 64px 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    will-change: transform, filter, opacity;
+  }
+  .orn-top { opacity: 0.78; margin-bottom: 32px; }
+  .intro-title {
+    display: inline-block;
+    transform: scaleX(0.90) skewX(-8deg);
+    font-family: var(--xl-font-sans, "XLNotoSans", sans-serif);
+    font-weight: 400;
+    font-size: 56px;
+    line-height: 1.14;
+    letter-spacing: 3px;
+    background: linear-gradient(180deg, #FAF7EE 0%, #DFD9CA 62%, #ABA495 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-align: center;
+  }
+  .intro-sub {
+    margin-top: 12px;
+    font-family: var(--xl-font-sans, "XLNotoSans", sans-serif);
+    font-size: 19px;
+    font-weight: 400;
+    letter-spacing: 2px;
+    color: rgba(186, 184, 178, 0.76);
+    text-align: center;
+    margin-bottom: 54px;
+  }
+
+  .intro-slots {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 44px;
+  }
+  .slot-box {
+    position: relative;
+    width: 100%;
+    height: 324px;
+    border-radius: 16px;
+    background: linear-gradient(160deg, #1b1c1f 0%, #0e0f12 65%, #16171a 100%);
+    border: 2px solid rgba(255, 255, 255, 0.42);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    will-change: transform, opacity, border-color, box-shadow;
+  }
+  .slot-box::after {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    border-radius: 10px;
+    border: 1.5px dashed rgba(255, 255, 255, 0.22);
+    pointer-events: none;
+    z-index: 4;
+  }
+  .slot-box.revealed {
+    justify-content: flex-start;
+    padding-left: 52px;
+    border-color: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 0 36px rgba(255, 255, 255, 0.14), 0 18px 42px rgba(0, 0, 0, 0.72);
+    background: linear-gradient(135deg, #131417 0%, #0c0d0f 60%, #24211b 100%);
+  }
+  .slot-placeholder {
+    display: inline-block;
+    transform: scaleX(0.90) skewX(-8deg);
+    font-family: var(--xl-font-sans, "XLNotoSans", sans-serif);
+    font-weight: 400;
+    font-size: 68px;
+    letter-spacing: 10px;
+    background: linear-gradient(180deg, #EFECE3 0%, #B8B4AA 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    transition: opacity 0.15s;
+  }
+  .slot-reveal-content {
+    position: relative; z-index: 4; display: none;
+  }
+  .slot-box.revealed .slot-placeholder { display: none; }
+  .slot-box.revealed .slot-reveal-content { display: block; }
+
+  .slot-title-lg {
+    font-family: var(--xl-font-sub, "XLGuanHei", sans-serif);
+    font-weight: 400;
+    font-size: 72px;
+    line-height: 1.1;
+    letter-spacing: 3px;
+    background: linear-gradient(180deg, #FFFDF7 0%, #ECE4CE 56%, #C2B696 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 4px 14px rgba(0,0,0,0.8));
+  }
+  .slot-sub-lg {
+    margin-top: 10px;
+    font-family: var(--xl-font-sans, "XLNotoSans", sans-serif);
+    font-size: 22px;
+    font-weight: 400;
+    color: rgba(206, 202, 192, 0.80);
+    letter-spacing: 1.6px;
+  }
+  /* 框内金属问号（贴右裁切在卡片框内 + 持续轻微晃动微动态） */
+  .slot-breakout-q {
+    position: absolute;
+    right: -4px;
+    top: -12px;
+    width: 244px;
+    height: 344px;
+    z-index: 2;
+    pointer-events: none;
+    display: none;
+    transform-origin: 54% 66%;
+    will-change: transform;
+    filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.72));
+  }
+  .slot-box.revealed .slot-breakout-q { display: block; }
+
+  .frame-corner {
+    position: absolute; bottom: 18px; width: 38px; height: 38px; opacity: 0.45;
+  }
+  .frame-corner.l { left: 20px; }
+  .frame-corner.r { right: 20px; transform: scaleX(-1); }
+
+  /* ========== 阶段二 & 三：上标题 + 中实拍举证视口 + 下双卡横排联动 ========== */
+  .split-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    opacity: 0;
+    pointer-events: none;
+    will-change: opacity;
+  }
+
+  /* 上区标题（严格低于顶部 12% 231px：y=244..424） */
+  .split-header {
+    position: absolute;
+    left: 108px; right: 108px; top: 244px;
+    text-align: center;
+    z-index: 5;
+    will-change: transform, opacity;
+  }
+  .split-header .orn-top { margin-bottom: 16px; }
+  .split-header .h-title {
+    display: inline-block;
+    transform: scaleX(0.90) skewX(-8deg);
+    font-family: var(--xl-font-sans, "XLNotoSans", sans-serif);
+    font-weight: 400;
+    font-size: 58px;
+    letter-spacing: 4px;
+    background: linear-gradient(180deg, #FAF7EE 0%, #DFD9CA 62%, #ABA495 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .split-header .h-sub {
+    margin-top: 8px;
+    font-family: var(--xl-font-sans, "XLNotoSans", sans-serif);
+    font-size: 20px;
+    font-weight: 400;
+    letter-spacing: 2px;
+    color: rgba(186, 184, 178, 0.74);
+  }
+
+  /* 中区实拍举证视口（y=462..1098，height=636px；ChatCut 态中区透明露底层 V1 实拍！） */
+  .broll-viewport {
+    position: absolute;
+    left: 0; right: 0;
+    top: 462px;
+    height: 636px;
+    z-index: 3;
+    overflow: hidden;
+    border-top: 1.5px solid rgba(212, 198, 128, 0.32);
+    border-bottom: 1.5px solid rgba(212, 198, 128, 0.32);
+    background: #14161a;
+    will-change: transform, opacity;
+  }
+  .broll-scene {
+    position: absolute; inset: 0;
+    transition: opacity 0.25s;
+  }
+  .broll-scene img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .broll-badge {
+    position: absolute; left: 108px; top: 22px; z-index: 6;
+    padding: 7px 16px; border-radius: 999px;
+    background: rgba(10, 12, 16, 0.72);
+    border: 1px solid rgba(212, 198, 128, 0.52);
+    color: #EDE4C6;
+    font: 600 18px/1 var(--xl-font-sans);
+    letter-spacing: 0.6px;
+  }
+  .stage.is-chatcut .dark-backdrop { background: transparent !important; }
+  .stage.is-chatcut .broll-viewport {
+    background: transparent !important;
+    border-color: rgba(212, 198, 128, 0.45);
+  }
+  .stage.is-chatcut .broll-scene,
+  .stage.is-chatcut .broll-badge { display: none !important; }
+  /* ChatCut 态保留上下黑金暗条压住实拍上下区，让标题与底栏双卡高可读 */
+  .split-top-bar {
+    position: absolute; left: 0; right: 0; top: 0; height: 462px; z-index: 2;
+    background: linear-gradient(180deg, #0b0c0e 0%, #151618 100%);
+  }
+  .split-bottom-bar {
+    position: absolute; left: 0; right: 0; top: 1098px; bottom: 0; z-index: 2;
+    background: linear-gradient(180deg, #131416 0%, #090a0c 100%);
+  }
+
+  /* 下区横排双卡槽（严格在安全区 x:108..972, y:1232..1468，低于字幕行且高于底部 20% 1536px） */
+  .dock-row {
+    position: absolute;
+    left: 108px;
+    top: 1234px;
+    width: 864px;
+    height: 234px;
+    z-index: 8;
+    display: flex;
+    gap: 28px;
+    will-change: transform, opacity;
+  }
+  .dock-card {
+    position: relative;
+    flex: 1;
+    height: 100%;
+    border-radius: 14px;
+    background: linear-gradient(155deg, #1a1b1f 0%, #0c0d0f 65%, #191815 100%);
+    border: 2px solid rgba(255, 255, 255, 0.22);
+    display: flex;
+    align-items: center;
+    padding: 0 22px;
+    overflow: hidden;
+    will-change: transform, opacity, border-color, box-shadow;
+  }
+  .dock-card::after {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 9px;
+    border: 1.5px dashed rgba(255, 255, 255, 0.16);
+    pointer-events: none;
+    z-index: 4;
+  }
+  .dock-card.is-active {
+    border-color: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 0 32px rgba(255, 255, 255, 0.16), 0 18px 40px rgba(0, 0, 0, 0.72);
+  }
+  .dock-card.is-locked {
+    justify-content: center;
+    opacity: 0.42;
+  }
+  .dock-card.is-dimmed {
+    opacity: 0.34;
+    border-color: rgba(255, 255, 255, 0.16);
+    box-shadow: none;
+  }
+
+  .dock-placeholder {
+    display: inline-block;
+    transform: scaleX(0.90) skewX(-8deg);
+    font-family: var(--xl-font-sans, "XLNotoSans", sans-serif);
+    font-size: 46px; font-weight: 400; letter-spacing: 8px;
+    color: rgba(226, 224, 218, 0.68);
+  }
+  .dock-info { position: relative; z-index: 4; }
+  .dock-title {
+    font-family: var(--xl-font-sub, "XLGuanHei", sans-serif);
+    font-weight: 400;
+    font-size: 44px;
+    line-height: 1.12;
+    letter-spacing: 1px;
+    background: linear-gradient(180deg, #FFFDF7 0%, #ECE4CE 56%, #C2B696 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 3px 10px rgba(0,0,0,0.85));
+    white-space: nowrap;
+  }
+  .dock-sub {
+    margin-top: 8px;
+    font-family: var(--xl-font-sans, "XLNotoSans", sans-serif);
+    font-size: 16px;
+    font-weight: 400;
+    color: rgba(202, 198, 190, 0.80);
+    letter-spacing: 1.2px;
+  }
+  .dock-breakout {
+    position: absolute;
+    right: -4px;
+    top: -10px;
+    width: 162px;
+    height: 248px;
+    z-index: 2;
+    pointer-events: none;
+    transform-origin: 54% 66%;
+    will-change: transform;
+    filter: drop-shadow(0 10px 18px rgba(0,0,0,0.75));
+  }
+  .dock-bullion {
+    position: absolute;
+    right: -8px;
+    bottom: -10px;
+    width: 184px;
+    height: 174px;
+    z-index: 2;
+    pointer-events: none;
+    transform-origin: 60% 60%;
+    will-change: transform;
+    filter: drop-shadow(0 10px 18px rgba(0,0,0,0.75));
+  }
+
+  /* 中下字幕条（阶段一在总框下方 y=1442；阶段二在实拍与双卡之间 y=1134） */
+  .sub-preview {
+    position: absolute;
+    left: 108px; right: 108px; top: 1442px;
+    z-index: 45; text-align: center;
+    font: 400 54px/1.25 var(--xl-font-sub, "XLGuanHei", sans-serif);
+    color: #FFFFFF;
+    text-shadow: 0 3px 12px rgba(0,0,0,0.88), 0 1px 3px rgba(0,0,0,0.98);
+    pointer-events: none; letter-spacing: 1px;
+  }
+  .stage.is-chatcut .sub-preview { display: none !important; }
+  .svg-defs { position: absolute; width: 0; height: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true">
+  <defs>
+    <filter id="vBlurFrame" x="-15%" y="-25%" width="130%" height="150%"><feGaussianBlur id="vBlurFrameNode" in="SourceGraphic" stdDeviation="0,0" /></filter>
+    <!-- 雕塑金属问号（复刻原片立体锈铜银质感问号） -->
+    <g id="sculptedQuestion">
+      <defs>
+        <linearGradient id="qMetal" x1="0.1" y1="0" x2="0.9" y2="1">
+          <stop offset="0%" stop-color="#dfe3e8"/>
+          <stop offset="32%" stop-color="#8b7d72"/>
+          <stop offset="68%" stop-color="#4e4642"/>
+          <stop offset="100%" stop-color="#b88b63"/>
+        </linearGradient>
+      </defs>
+      <path d="M56,92 C58,42 104,16 154,20 C206,24 236,62 226,112 C218,150 182,168 156,192 C142,205 138,220 138,242 L94,242 C92,204 106,180 132,156 C158,134 176,120 180,98 C184,74 166,60 144,58 C120,56 102,70 100,94 Z"
+        fill="url(#qMetal)" stroke="rgba(255,244,230,0.45)" stroke-width="3" transform="rotate(11 135 160)"/>
+      <circle cx="102" cy="296" r="28" fill="url(#qMetal)" stroke="rgba(255,244,230,0.45)" stroke-width="3"/>
+    </g>
+    <!-- 立体金条组（复刻原片“硬通货”双金条破框） -->
+    <g id="goldBullionPair">
+      <defs>
+        <linearGradient id="gbTop" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#fff2b8"/><stop offset="45%" stop-color="#e3bc58"/><stop offset="100%" stop-color="#9e741c"/>
+        </linearGradient>
+        <linearGradient id="gbSide" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#b88b26"/><stop offset="100%" stop-color="#5c400a"/>
+        </linearGradient>
+      </defs>
+      <!-- 后排斜放金条 -->
+      <g transform="translate(152, 92) rotate(56)">
+        <polygon points="-68,-26 68,-26 56,26 -56,26" fill="url(#gbTop)" stroke="#fff0b3" stroke-width="1.5"/>
+        <polygon points="-56,26 56,26 48,44 -48,44" fill="url(#gbSide)"/>
+      </g>
+      <!-- 前排主金条 -->
+      <g transform="translate(88, 128) rotate(-26)">
+        <polygon points="-76,-28 76,-28 62,28 -62,28" fill="url(#gbTop)" stroke="#fff4c4" stroke-width="2"/>
+        <polygon points="-62,28 62,28 54,48 -54,48" fill="url(#gbSide)"/>
+        <rect x="-44" y="-14" width="26" height="26" rx="2" fill="none" stroke="#7d5912" stroke-width="2" opacity="0.75"/>
+        <text x="-31" y="4" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="13" fill="#6b4a0c">999</text>
+        <text x="18" y="6" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="15" fill="#6b4a0c" opacity="0.82">GOLD</text>
+      </g>
+    </g>
+  </defs>
+</svg>
+
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="safe-guide"></div>
+    <div class="dark-backdrop"></div>
+
+    <!-- 阶段一：居中双原因空槽 -> 原因一揭晓 -->
+    <div class="intro-layer" id="introLayer">
+      <div class="intro-frame" id="introFrame">
+        <div class="orn-top">
+          <svg width="210" height="22" viewBox="0 0 210 22">
+            <path d="M8,16 L82,16 M128,16 L202,16" stroke="#C4B992" stroke-width="1.4" opacity="0.7"/>
+            <path d="M90,16 Q105,2 120,16 M105,3 L105,16 M97,11 L113,11" fill="none" stroke="#E5C875" stroke-width="1.6"/>
+            <circle cx="82" cy="16" r="2.2" fill="#E5C875"/><circle cx="128" cy="16" r="2.2" fill="#E5C875"/>
+          </svg>
+        </div>
+        <h1 class="intro-title" id="elIntroTitle">为什么打仗黄金涨？</h1>
+        <div class="intro-sub" id="elIntroSub">Why does gold rise during wars?</div>
+
+        <div class="intro-slots">
+          <div class="slot-box" id="introSlot1">
+            <div class="slot-placeholder" id="elPlaceholder1">原因一</div>
+            <div class="slot-reveal-content">
+              <div class="slot-title-lg" id="elR1TitleIntro">不确定性</div>
+              <div class="slot-sub-lg" id="elR1SubIntro">Uncertainty</div>
+            </div>
+            <svg class="slot-breakout-q" id="introQ" viewBox="0 0 250 350"><use href="#sculptedQuestion"/></svg>
+          </div>
+
+          <div class="slot-box" id="introSlot2">
+            <div class="slot-placeholder" id="elPlaceholder2">原因二</div>
+          </div>
+        </div>
+
+        <svg class="frame-corner l" viewBox="0 0 38 38"><path d="M4,4 L4,34 L34,34 M4,20 Q13,20 17,34" fill="none" stroke="#C4B992" stroke-width="1.8"/></svg>
+        <svg class="frame-corner r" viewBox="0 0 38 38"><path d="M4,4 L4,34 L34,34 M4,20 Q13,20 17,34" fill="none" stroke="#C4B992" stroke-width="1.8"/></svg>
+      </div>
+    </div>
+
+    <!-- 阶段二 & 三：上标题 + 中实拍举证 + 下双卡联动 -->
+    <div class="split-layer" id="splitLayer">
+      <div class="split-top-bar"></div>
+      <div class="split-bottom-bar"></div>
+
+      <header class="split-header" id="splitHeader">
+        <div class="orn-top">
+          <svg width="210" height="22" viewBox="0 0 210 22">
+            <path d="M8,16 L82,16 M128,16 L202,16" stroke="#C4B992" stroke-width="1.4" opacity="0.7"/>
+            <path d="M90,16 Q105,2 120,16 M105,3 L105,16 M97,11 L113,11" fill="none" stroke="#E5C875" stroke-width="1.6"/>
+          </svg>
+        </div>
+        <div class="h-title" id="elSplitTitle">为什么打仗黄金涨？</div>
+        <div class="h-sub" id="elSplitSub">Why does gold rise during wars?</div>
+      </header>
+
+      <!-- 中区实拍举证视口（独立预览用纪实暗调动效底，ChatCut 态自动镂空透出 V1 实拍） -->
+      <div class="broll-viewport" id="brollViewport">
+        <div class="broll-scene" id="brollScene1"></div>
+        <div class="broll-scene" id="brollScene2" style="opacity:0;"></div>
+        <div class="broll-badge" id="brollBadge">实拍举证窗 · 原因一（ChatCut 导入自动镂空）</div>
+      </div>
+
+      <!-- 下区横排双卡联动栏 -->
+      <div class="dock-row" id="dockRow">
+        <div class="dock-card is-active" id="dockCard1">
+          <div class="dock-info">
+            <div class="dock-title" id="elR1TitleDock">不确定性</div>
+            <div class="dock-sub" id="elR1SubDock">Uncertainty</div>
+          </div>
+          <svg class="dock-breakout" id="dockQ" viewBox="0 0 250 350"><use href="#sculptedQuestion"/></svg>
+        </div>
+
+        <div class="dock-card is-locked" id="dockCard2">
+          <div class="dock-placeholder" id="elDockPlaceholder2">原因二</div>
+          <div class="dock-info" id="dockInfo2" style="display:none;">
+            <div class="dock-title" id="elR2TitleDock">“硬通货”</div>
+            <div class="dock-sub" id="elR2SubDock">Hard Asset</div>
+          </div>
+          <svg class="dock-bullion" id="dockBullion2" viewBox="0 0 240 210" style="display:none;"><use href="#goldBullionPair"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub-preview" id="subPreview"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById && root.getElementById("stage")) ||
+    (root.querySelector && root.querySelector("#stage")) ||
+    document.getElementById("stage");
+  if (!stage) return;
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/{
+    "duration": 11.2,
+    "questionTitle": "为什么打仗黄金涨？",
+    "questionSub": "Why does gold rise during wars?",
+    "slot1Label": "原因一",
+    "slot2Label": "原因二",
+    "reason1Title": "不确定性",
+    "reason1Sub": "Uncertainty",
+    "reason2Title": "“硬通货”",
+    "reason2Sub": "Hard Asset",
+    "broll1Url": "",
+    "broll2Url": "",
+    "tFrameIn": 0.10,
+    "tReveal1": 1.45,
+    "tSplit": 3.05,
+    "tReveal2": 6.95,
+    "subtitles": [
+      { "t": 0.0, "text": "主要有这么两层原因" },
+      { "t": 1.45, "text": "一个是不确定性" },
+      { "t": 3.10, "text": "怕股票债券出问题" },
+      { "t": 4.90, "text": "想找一个不靠政府信用的资产" },
+      { "t": 6.95, "text": "第二，打仗容易物资短缺、通胀" },
+      { "t": 9.10, "text": "钱不值钱了，黄金更硬通货" }
+    ],
+    "sfxCues": [
+      { "t": 0.10, "cat": "滑入转场", "action": "暗金双原因空槽总框上滑定格", "sfxId": "" },
+      { "t": 1.45, "cat": "弹出点亮", "action": "原因一槽位翻牌揭晓「不确定性」+ 金属问号破框", "sfxId": "" },
+      { "t": 3.05, "cat": "滑入转场", "action": "画面劈开：标题上移 + 中区切实拍举证 + 下栏双卡并排", "sfxId": "" },
+      { "t": 6.95, "cat": "重击转折", "action": "中区换证 + 左卡压暗、右卡揭晓「“硬通货”」与金条破框", "sfxId": "" }
+    ]
+  }/*__PARAMS_END__*/;
+
+  const state = Object.assign({}, DEFAULT_PARAMS, { showSafe: false, playing: true, t: 0 });
+  const els = {
+    introLayer: stage.querySelector("#introLayer"),
+    introFrame: stage.querySelector("#introFrame"),
+    introSlot1: stage.querySelector("#introSlot1"),
+    introSlot2: stage.querySelector("#introSlot2"),
+    splitLayer: stage.querySelector("#splitLayer"),
+    splitHeader: stage.querySelector("#splitHeader"),
+    brollViewport: stage.querySelector("#brollViewport"),
+    brollScene1: stage.querySelector("#brollScene1"),
+    brollScene2: stage.querySelector("#brollScene2"),
+    brollBadge: stage.querySelector("#brollBadge"),
+    dockRow: stage.querySelector("#dockRow"),
+    dockCard1: stage.querySelector("#dockCard1"),
+    dockCard2: stage.querySelector("#dockCard2"),
+    introQ: stage.querySelector("#introQ"),
+    dockQ: stage.querySelector("#dockQ"),
+    dockPlaceholder2: stage.querySelector("#elDockPlaceholder2"),
+    dockInfo2: stage.querySelector("#dockInfo2"),
+    dockBullion2: stage.querySelector("#dockBullion2"),
+    sub: stage.querySelector("#subPreview"),
+    vBlurFrame: document.getElementById("vBlurFrameNode")
+  };
+
+  function buildEditorialBroll(sceneIdx) {
+    if (sceneIdx === 1) {
+      if (state.broll1Url) return `<img src="${state.broll1Url}" alt="" />`;
+      // 纪实电影取景器质感槽位（ChatCut 导入自动透明露 V1 实拍，拒绝生硬矢量贴图）
+      return `<svg viewBox="0 0 1080 636" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+        <defs>
+          <linearGradient id="br1Bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#2a241d"/><stop offset="50%" stop-color="#191714"/><stop offset="100%" stop-color="#0f0e0d"/>
+          </linearGradient>
+          <radialGradient id="br1Spot" cx="56%" cy="46%" r="58%">
+            <stop offset="0%" stop-color="rgba(229,200,117,0.22)"/><stop offset="100%" stop-color="rgba(0,0,0,0)"/>
+          </radialGradient>
+        </defs>
+        <rect width="1080" height="636" fill="url(#br1Bg)"/>
+        <rect width="1080" height="636" fill="url(#br1Spot)"/>
+        <g stroke="rgba(229,200,117,0.16)" stroke-width="1.5" fill="none">
+          <line x1="0" y1="212" x2="1080" y2="212"/><line x1="0" y1="424" x2="1080" y2="424"/>
+          <line x1="360" y1="0" x2="360" y2="636"/><line x1="720" y1="0" x2="720" y2="636"/>
+          <path d="M126,154 L126,118 L162,118 M954,154 L954,118 L918,118 M126,482 L126,518 L162,518 M954,482 L954,518 L918,518" stroke="rgba(229,200,117,0.48)" stroke-width="2.5"/>
+        </g>
+        <circle cx="540" cy="318" r="76" fill="none" stroke="rgba(229,200,117,0.22)" stroke-width="1.8" stroke-dasharray="6 6"/>
+        <text x="540" y="308" text-anchor="middle" font-family="PingFang SC,sans-serif" font-weight="700" font-size="34" fill="rgba(244,238,220,0.88)" letter-spacing="4">B-ROLL 实拍举证区 · 01</text>
+        <text x="540" y="352" text-anchor="middle" font-family="monospace" font-size="19" fill="rgba(212,198,128,0.68)" letter-spacing="2">SAFE-HAVEN / BANK RUN / GOLD PROOF FOOTAGE</text>
+      </svg>`;
+    }
+    if (state.broll2Url) return `<img src="${state.broll2Url}" alt="" />`;
+    return `<svg viewBox="0 0 1080 636" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block;">
+      <defs>
+        <linearGradient id="br2Bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#192230"/><stop offset="55%" stop-color="#131922"/><stop offset="100%" stop-color="#0b0e14"/>
+        </linearGradient>
+      </defs>
+      <rect width="1080" height="636" fill="url(#br2Bg)"/>
+      <rect x="110" y="114" width="860" height="110" rx="8" fill="#0c1018" stroke="rgba(160,190,235,0.22)" stroke-width="2"/>
+      <g fill="#e0b956" opacity="0.76" font-family="monospace" font-size="26" font-weight="700">
+        <text x="148" y="160">CPI +4.8%</text><text x="380" y="160">XAU +18.2%</text><text x="640" y="160">OIL +24.6%</text>
+      </g>
+      <g fill="#8ea4c8" opacity="0.56" font-family="monospace" font-size="20">
+        <text x="148" y="200">INFLATION HEDGE</text><text x="380" y="200">HARD ASSET INDEX</text><text x="640" y="200">COMMODITY SURGE</text>
+      </g>
+      <path d="M110,490 L260,446 L390,464 L540,362 L690,388 L850,272 L970,295" fill="none" stroke="#e5c875" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M110,490 L260,446 L390,464 L540,362 L690,388 L850,272 L970,295 L970,560 L110,560 Z" fill="rgba(229,200,117,0.14)"/>
+    </svg>`;
+  }
+
+  function applyConfig() {
+    stage.classList.toggle("show-safe", !!state.showSafe);
+    stage.querySelector("#elIntroTitle").textContent = state.questionTitle || "";
+    stage.querySelector("#elIntroSub").textContent = state.questionSub || "";
+    stage.querySelector("#elSplitTitle").textContent = state.questionTitle || "";
+    stage.querySelector("#elSplitSub").textContent = state.questionSub || "";
+    stage.querySelector("#elPlaceholder1").textContent = state.slot1Label || "原因一";
+    stage.querySelector("#elPlaceholder2").textContent = state.slot2Label || "原因二";
+    stage.querySelector("#elDockPlaceholder2").textContent = state.slot2Label || "原因二";
+
+    stage.querySelector("#elR1TitleIntro").textContent = state.reason1Title || "";
+    stage.querySelector("#elR1SubIntro").textContent = state.reason1Sub || "";
+    stage.querySelector("#elR1TitleDock").textContent = state.reason1Title || "";
+    stage.querySelector("#elR1SubDock").textContent = state.reason1Sub || "";
+    stage.querySelector("#elR2TitleDock").textContent = state.reason2Title || "";
+    stage.querySelector("#elR2SubDock").textContent = state.reason2Sub || "";
+
+    els.brollScene1.innerHTML = buildEditorialBroll(1);
+    els.brollScene2.innerHTML = buildEditorialBroll(2);
+  }
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutQuart(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 4); }
+  function easeOutBack(x) { x = clamp01(x); const c1 = 1.35, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+
+  function renderAt(tSec) {
+    const dur = Number(state.duration) || 11.2;
+    const t = Math.max(0, Math.min(dur, tSec));
+    state.t = t;
+
+    const tIn = state.tFrameIn || 0.10;
+    const tRev1 = state.tReveal1 || 1.45;
+    const tSplit = state.tSplit || 3.05;
+    const tRev2 = state.tReveal2 || 6.95;
+
+    const inSplit = t >= tSplit;
+
+    // ========== 阶段一：暗金双原因空槽 -> 原因一揭晓 ==========
+    const uIn = clamp01((t - tIn) / 0.44);
+    const pIn = easeOutQuart(uIn);
+    const frameTy = (1 - pIn) * 1120;
+    const introExit = easeOutQuart((t - (tSplit - 0.10)) / 0.18);
+
+    els.introLayer.style.opacity = inSplit ? "0" : (1 - introExit).toFixed(3);
+    els.introFrame.style.opacity = clamp01(uIn * 3).toFixed(3);
+    els.introFrame.style.transform = `translate3d(0, ${frameTy.toFixed(1)}px, 0) scale(${(1 - introExit * 0.04).toFixed(4)})`;
+
+    let blurF = 0;
+    if (uIn > 0.01 && uIn < 0.90) {
+      blurF = Math.pow(1 - uIn, 2.2) * Math.sin(Math.min(1, uIn * 5) * Math.PI * 0.5) * 24;
+    }
+    if (els.vBlurFrame) {
+      if (blurF > 0.35) {
+        els.vBlurFrame.setAttribute("stdDeviation", `0,${blurF.toFixed(2)}`);
+        els.introFrame.style.filter = "url(#vBlurFrame)";
+      } else {
+        els.vBlurFrame.setAttribute("stdDeviation", "0,0");
+        els.introFrame.style.filter = "none";
+      }
+    }
+
+    // 原因一槽位在 tRev1 弹出揭晓
+    const rev1 = t >= tRev1;
+    els.introSlot1.classList.toggle("revealed", rev1);
+    if (rev1) {
+      const pR1 = easeOutBack((t - tRev1) / 0.34);
+      els.introSlot1.style.transform = `scale(${(0.92 + 0.08 * pR1).toFixed(4)})`;
+      els.introSlot2.style.opacity = "0.45";
+    } else {
+      els.introSlot1.style.transform = "scale(1)";
+      els.introSlot2.style.opacity = "1";
+    }
+
+    // ========== 阶段二 & 三：上标题 + 中实拍 + 下双卡联动 ==========
+    if (inSplit) {
+      const uSp = clamp01((t - tSplit) / 0.30);
+      const pSp = easeOutQuart(uSp);
+      els.splitLayer.style.opacity = clamp01(uSp * 3.5).toFixed(3);
+      els.splitHeader.style.transform = `translate3d(0, ${((1 - pSp) * 26).toFixed(1)}px, 0)`;
+      els.dockRow.style.transform = `translate3d(0, ${((1 - pSp) * 44).toFixed(1)}px, 0)`;
+
+      // 实拍窗轻推镜头（Ken Burns 缓慢推进）
+      const segDur = Math.max(0.5, t < tRev2 ? (tRev2 - tSplit) : (dur - tRev2));
+      const segP = clamp01((t < tRev2 ? (t - tSplit) : (t - tRev2)) / segDur);
+      const bScale = 1.0 + 0.055 * segP;
+
+      const rev2 = t >= tRev2;
+      els.brollScene1.style.opacity = rev2 ? "0" : "1";
+      els.brollScene2.style.opacity = rev2 ? "1" : "0";
+      els.brollScene1.style.transform = `scale(${bScale.toFixed(4)})`;
+      els.brollScene2.style.transform = `scale(${bScale.toFixed(4)})`;
+      els.brollBadge.textContent = rev2
+        ? "实拍举证窗 · 原因二（ChatCut 导入自动镂空）"
+        : "实拍举证窗 · 原因一（ChatCut 导入自动镂空）";
+
+      if (!rev2) {
+        // 阶段二：左卡高亮、右卡锁暗
+        els.dockCard1.className = "dock-card is-active";
+        els.dockCard1.style.transform = "scale(1)";
+        els.dockCard2.className = "dock-card is-locked";
+        els.dockCard2.style.transform = "scale(0.98)";
+        els.dockPlaceholder2.style.display = "block";
+        els.dockInfo2.style.display = "none";
+        els.dockBullion2.style.display = "none";
+      } else {
+        // 阶段三：左卡压暗、右卡弹亮揭晓「“硬通货”」+ 金条破框！
+        const pR2 = easeOutBack((t - tRev2) / 0.34);
+        els.dockCard1.className = "dock-card is-dimmed";
+        els.dockCard1.style.transform = "scale(0.98)";
+        els.dockCard2.className = "dock-card is-active";
+        els.dockCard2.style.transform = `scale(${(0.92 + 0.08 * pR2).toFixed(4)})`;
+        els.dockPlaceholder2.style.display = "none";
+        els.dockInfo2.style.display = "block";
+        els.dockBullion2.style.display = "block";
+      }
+    } else {
+      els.splitLayer.style.opacity = "0";
+    }
+
+    // 框内问号与金条持续轻微晃动微动态（避免画面僵死）
+    const qRot = Math.sin(t * 2.5) * 4.4;
+    const qY = Math.sin(t * 1.9 + 0.7) * 5.2;
+    const qTf = `translate3d(0, ${qY.toFixed(1)}px, 0) rotate(${qRot.toFixed(2)}deg)`;
+    if (els.introQ) els.introQ.style.transform = qTf;
+    if (els.dockQ) {
+      // 左卡高亮时正常晃动，压暗后停稳
+      const qAmp = (inSplit && t >= tRev2) ? 0.25 : 1.0;
+      els.dockQ.style.transform = `translate3d(0, ${(qY * qAmp).toFixed(1)}px, 0) rotate(${(qRot * qAmp).toFixed(2)}deg)`;
+    }
+    if (els.dockBullion2) {
+      const bRot = Math.sin(t * 2.1) * 2.2;
+      const bY = Math.sin(t * 1.7 + 0.4) * 3.8;
+      els.dockBullion2.style.transform = `translate3d(0, ${bY.toFixed(1)}px, 0) rotate(${bRot.toFixed(2)}deg)`;
+    }
+
+    // 预览字幕随阶段切换位置（阶段一贴框底 1442px；阶段二三贴实拍底 1134px）
+    if (!isChatCut) {
+      els.sub.style.top = inSplit ? "1134px" : "1442px";
+      if (Array.isArray(state.subtitles)) {
+        let txt = "";
+        for (const s of state.subtitles) {
+          if (t >= s.t) txt = s.text;
+        }
+        els.sub.textContent = txt;
+      }
+    }
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) { window.addEventListener("resize", fit); fit(); }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+  applyConfig();
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); }
+  else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if (state.playing) {
+      const dur = Number(state.duration) || 11.2;
+      let next = state.t + dt;
+      if (next > dur) next = 0;
+      renderAt(next);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") { Object.assign(state, msg.params || {}); applyConfig(); renderAt(state.t); }
+    else if (msg.type === "seek") { state.playing = false; renderAt(Number(msg.t) || 0); }
+    else if (msg.type === "setPlaying") { state.playing = !!msg.playing; lastTs = performance.now(); }
+    else if (msg.type === "replay") { state.playing = true; state.t = 0; lastTs = performance.now(); renderAt(0); }
+  });
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-R14", duration: state.duration };
+})();
+</script>
+</body>
+</html>

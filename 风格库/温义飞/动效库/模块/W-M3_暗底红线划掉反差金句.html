@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>W-M3 暗底红线划掉反差金句（温义飞开头）</title>
+<link rel="stylesheet" href="../../皮肤基线.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #07080a; overflow: hidden; }
+  .viewport-shell { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage {
+    width: 1080px; height: 1920px;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate;
+    transform-origin: center center;
+    background:
+      radial-gradient(ellipse at 50% 44%, rgba(168, 36, 36, 0.22), transparent 58%),
+      linear-gradient(180deg, #101318 0%, #090b0f 100%);
+    color: #FFFFFF;
+    font-family: var(--wyf-font-serif);
+  }
+  /* ChatCut 叠加实拍时自动透明底 */
+  .stage.is-chatcut { background: transparent; }
+  .stage.is-chatcut .wyf-sub-preview,
+  .stage.is-chatcut .bg-grid { display: none; }
+
+  .bg-grid {
+    position: absolute; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 72px 72px;
+  }
+
+  .center-stack {
+    position: absolute; left: 108px; right: 108px; top: 560px;
+    display: flex; flex-direction: column; align-items: center; gap: 68px;
+  }
+  .myth-wrap {
+    position: relative;
+    display: inline-block;
+    padding: 12px 34px;
+  }
+  .myth-text {
+    font: 700 108px/1.15 var(--wyf-font-serif);
+    color: rgba(235, 240, 246, 0.62);
+    letter-spacing: 6px;
+    white-space: nowrap;
+  }
+  .strike-line {
+    position: absolute; left: -16px; right: -16px; top: 52%;
+    height: 14px; border-radius: 6px;
+    background: linear-gradient(90deg, #E83830 0%, #B81D18 100%);
+    box-shadow: 0 0 28px rgba(232, 56, 48, 0.65);
+    transform: rotate(-3.2deg) scaleX(0);
+    transform-origin: left center;
+  }
+
+  .truth-wrap {
+    text-align: center;
+    display: flex; align-items: baseline; justify-content: center; gap: 16px;
+    flex-wrap: wrap;
+  }
+  .truth-white {
+    font: 900 132px/1.1 var(--wyf-font-serif);
+    color: #FFFFFF;
+    text-shadow: 0 12px 34px rgba(0, 0, 0, 0.72);
+    letter-spacing: 4px;
+  }
+  .truth-red {
+    font: 900 144px/1.1 var(--wyf-font-serif);
+    color: var(--wyf-accent, #E83A32);
+    text-shadow: 0 10px 38px rgba(232, 58, 50, 0.45);
+    letter-spacing: 4px;
+  }
+
+  .verdict-pill {
+    margin-top: 12px;
+    padding: 14px 36px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(232, 58, 50, 0.55);
+    background: rgba(155, 26, 22, 0.22);
+    font: 600 32px/1 var(--wyf-font-sans);
+    color: #FFB4AD;
+    letter-spacing: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="bg-grid"></div>
+    <div class="center-stack">
+      <div class="myth-wrap" id="mythWrap">
+        <div class="myth-text" id="mythText">做得不够多</div>
+        <div class="strike-line" id="strikeLine"></div>
+      </div>
+      <div class="truth-wrap" id="truthWrap">
+        <span class="truth-white" id="truthLeft">做多</span>
+        <span class="truth-red" id="truthRight">亏得多</span>
+      </div>
+      <div class="verdict-pill" id="verdictPill">认知反转 · 行业真相</div>
+    </div>
+    <div class="wyf-sub-preview" id="subPreview">不是做得不够多，而是做得越多亏得越多</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (isChatCut ? root.querySelector("#stage") : document.getElementById("stage"));
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  /*__PARAMS_START__*/
+  const PARAMS = {
+    accent: "#E83A32",
+    mythText: "做得不够多",
+    truthLeft: "做多",
+    truthRight: "亏得多",
+    verdictPill: "认知反转 · 行业真相",
+    subs: [
+      [0, 1.35, "很多团队不是做得不够多"],
+      [1.35, 3.8, "而是做得越多，亏得越多"]
+    ]
+  };
+  /*__PARAMS_END__*/
+
+  const DURATION = 3.8;
+  const state = { ...PARAMS, t: 0, playing: true };
+  const $ = id => (isChatCut ? root.querySelector("#" + id) : document.getElementById(id));
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const easeOutCubic = x => 1 - Math.pow(1 - clamp01(x), 3);
+  const easeOutBack = x => { const t = clamp01(x), c1 = 1.70158, c3 = c1 + 1; return 1 + c3*Math.pow(t-1,3) + c1*Math.pow(t-1,2); };
+
+  function applyConfig() {
+    stage.style.setProperty("--wyf-accent", state.accent);
+    $("mythText").textContent = state.mythText;
+    $("truthLeft").textContent = state.truthLeft;
+    $("truthRight").textContent = state.truthRight;
+    $("verdictPill").textContent = state.verdictPill;
+  }
+
+  function renderAt(tSec) {
+    const t = Math.max(0, Math.min(DURATION, tSec));
+    state.t = t;
+
+    const pMyth = easeOutCubic(t / 0.45);
+    $("mythWrap").style.opacity = pMyth.toFixed(3);
+    $("mythWrap").style.transform = `translateY(${((1 - pMyth) * 28).toFixed(1)}px)`;
+
+    // 1.05 - 1.45s: 红线凌厉划掉旧认知
+    const pStrike = easeOutCubic((t - 1.05) / 0.36);
+    $("strikeLine").style.transform = `rotate(-3.2deg) scaleX(${pStrike.toFixed(4)})`;
+
+    // 1.55 - 2.1s: 真相金句重击砸出
+    const pTruth = easeOutBack((t - 1.55) / 0.45);
+    $("truthWrap").style.opacity = clamp01((t - 1.5) / 0.22).toFixed(3);
+    $("truthWrap").style.transform = `scale(${(0.72 + 0.28 * pTruth).toFixed(4)})`;
+
+    const pPill = easeOutCubic((t - 2.15) / 0.4);
+    $("verdictPill").style.opacity = pPill.toFixed(3);
+    $("verdictPill").style.transform = `translateY(${((1 - pPill) * 22).toFixed(1)}px)`;
+
+    let sub = "";
+    for (const [a, b, txt] of state.subs) { if (t >= a && t <= b) { sub = txt; break; } }
+    $("subPreview").textContent = sub;
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) { window.addEventListener("resize", fit); fit(); }
+
+  applyConfig();
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); } else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = (now - lastTs) / 1000; lastTs = now;
+    if (state.playing) {
+      let next = state.t + dt; if (next > DURATION) next = 0;
+      renderAt(next);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "W-M3", duration: DURATION };
+})();
+</script>
+</body>
+</html>

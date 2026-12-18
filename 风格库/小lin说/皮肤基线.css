@@ -1,0 +1,458 @@
+/* ==========================================================================
+ * 小Lin说关键帧标准样式库 · 基线骨架（v1.0）
+ * 位置：风格库/小lin说/皮肤基线.css
+ * 用途：锁定 1080×1920 竖屏静帧与动效的小Lin说视觉下限，防止退化为扁平 PPT/网页 UI。
+ * 用法：单集仅需覆盖 :root 主题变量（--xl-accent / --xl-accent-2 / --xl-danger）与实拍融底图。
+ * ========================================================================== */
+
+@import url("./字体/字体表.css");
+
+:root {
+  /* 单集配色变量（默认：政策/商业/科技 科技蓝+暖金，按每集定调卡覆写，严控 <=3 种彩色） */
+  --xl-accent: #F4C95D;           /* 主强调色（暗底亮金） */
+  --xl-accent-light: #FFF3B8;     /* 主强调高光（奶油暖黄） */
+  --xl-accent-deep: #C88719;      /* 浅底主强调色 */
+  --xl-accent-2: #5DA4E8;         /* 辅助对比色（暗底） */
+  --xl-accent-2-deep: #1B4978;    /* 浅底辅助色 */
+  --xl-danger: #B83232;           /* 警示红（仅痛点/排雷克制使用） */
+
+  /* 暗/亮视觉世界基底 */
+  --xl-bg-dark: #0D1117;
+  --xl-bg-dark-2: #161A22;
+  --xl-bg-paper: #F4F2EE;
+  --xl-bg-paper-2: #EAE7E1;
+  --xl-ink-dark: #1A1A1A;
+
+  /* 字体栈（复用 ./字体/字体表.css 本地免费商用字体） */
+  --xl-font-sub: "XLGuanHei", "XLNotoSans", sans-serif;
+  --xl-font-serif: "XLNotoSerif", "Songti SC", serif;
+  --xl-font-sans: "XLNotoSans", "PingFang SC", sans-serif;
+  --xl-font-tall: "XLTallGeo", "XLNotoSans", sans-serif;
+  --xl-font-num: "XLOswald", "XLFlipNum", sans-serif;
+  --xl-font-flip: "XLFlipNum", "XLOswald", sans-serif;
+  --xl-font-mono: "Menlo", monospace;
+}
+
+/* ---------- 1. 画布、安全区与电影质感底纹 ---------- */
+.xl-stage {
+  width: 1080px;
+  height: 1920px;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--xl-bg-dark);
+  color: #FFFFFF;
+  font-family: var(--xl-font-sans);
+}
+
+.xl-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 电影暗角（口播/暗底信息图统一压边缘、聚视线） */
+.xl-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(8, 10, 14, 0.36) 0%, transparent 24%, transparent 72%, rgba(6, 9, 16, 0.42) 100%),
+    radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.16) 78%, rgba(4, 6, 10, 0.44) 100%);
+}
+
+/* 压暗实拍融底（保留可辨场景纹理，禁止纯黑死底） */
+.xl-photo-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.28) saturate(0.55) contrast(1.08);
+  transform: scale(1.04);
+}
+
+/* 暗底工程微网格 + 柔和氛围光晕 */
+.xl-dark-studio {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 24%, rgba(244, 201, 93, 0.09), transparent 52%),
+    radial-gradient(circle at 18% 76%, rgba(93, 164, 232, 0.08), transparent 48%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(155deg, rgba(9, 11, 16, 0.72), rgba(14, 18, 28, 0.82) 60%, rgba(10, 9, 8, 0.88));
+  background-size: 100% 100%, 100% 100%, 54px 54px, 54px 54px, 100% 100%;
+}
+
+/* 纸张 / 胶片细腻颗粒层（用 SVG 噪点内联，零外部依赖） */
+.xl-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.11;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+}
+
+/* ---------- 2. 正文字幕铁律 & E2 主讲人小窗 ---------- */
+/* 安全区：x=108..972px, y=231..1536px；纯白无描边+柔和深阴影 */
+.xl-sub {
+  position: absolute;
+  left: 50%;
+  top: 1432px;
+  transform: translateX(-50%);
+  max-width: 840px;
+  white-space: nowrap;
+  text-align: center;
+  font: 400 56px/1.18 var(--xl-font-sub);
+  color: #FFFFFF;
+  letter-spacing: 1px;
+  text-shadow: 0 3px 8px rgba(0, 0, 0, 0.78), 0 2px 16px rgba(0, 0, 0, 0.45);
+  z-index: 40;
+}
+
+/* 浅纸底字幕加强柔影可读性（仍无黑边描边） */
+.xl-sub--on-light {
+  text-shadow: 0 3px 10px rgba(12, 16, 24, 0.88), 0 0 22px rgba(12, 16, 24, 0.55);
+}
+
+/* E2 常规正圆小窗（直径 280–340px，头顶留白+双肩完整） */
+.xl-pip {
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 4px solid rgba(255, 243, 206, 0.92);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52), 0 0 14px rgba(244, 201, 93, 0.28);
+  z-index: 35;
+}
+.xl-pip--tr { top: 256px; right: 124px; }
+.xl-pip--bc { top: 1096px; left: 50%; transform: translateX(-50%); }
+.xl-pip--tl { top: 256px; left: 124px; }
+.xl-pip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 38%;
+}
+
+/* E2 分屏演示圆角竖卡（3:4，宽约 38%–44%） */
+.xl-pip-card {
+  position: absolute;
+  width: 416px;
+  height: 554px;
+  border-radius: 26px;
+  overflow: hidden;
+  border: 3px solid rgba(255, 243, 206, 0.72);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+  z-index: 35;
+}
+.xl-pip-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 34%;
+}
+
+/* ---------- 3. S1 暖金泛光重点结构卡（高权重总板/双语重点卡） ---------- */
+.xl-s1-board {
+  position: absolute;
+  left: 144px;
+  top: 274px;
+  width: 792px;
+  padding: 46px 40px 38px;
+  border-radius: 30px;
+  border: 3px solid var(--xl-accent-light);
+  background: linear-gradient(148deg, rgba(18, 17, 16, 0.94), rgba(9, 10, 15, 0.96) 62%, rgba(25, 22, 16, 0.94));
+  box-shadow:
+    0 0 24px rgba(244, 201, 93, 0.36),
+    0 24px 44px rgba(0, 0, 0, 0.68),
+    inset 0 0 28px rgba(244, 201, 93, 0.12);
+  transform: perspective(2600px) rotateY(6deg) rotateX(2.5deg) rotateZ(-1.6deg);
+}
+
+/* 内圈微雕细框线 */
+.xl-s1-board::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 236, 179, 0.32);
+  pointer-events: none;
+}
+
+.xl-s1-title {
+  text-align: center;
+  font: 400 76px/1.15 var(--xl-font-sub);
+  color: var(--xl-accent-light);
+  letter-spacing: 3px;
+  text-shadow: 0 0 22px rgba(244, 201, 93, 0.55), 0 4px 12px rgba(0, 0, 0, 0.72);
+}
+
+/* 中文主标正下方克制英文翻译（绝不放主标上方） */
+.xl-s1-en {
+  margin-top: 8px;
+  text-align: center;
+  font: 500 22px/1.2 var(--xl-font-sans);
+  letter-spacing: 2px;
+  color: rgba(255, 244, 204, 0.68);
+}
+
+/* S1 内部蓝紫/主题渐变子卡（带实拍右融底 + 拟物贴纸位） */
+.xl-s1-slot {
+  position: relative;
+  margin-top: 24px;
+  height: 176px;
+  border-radius: 16px;
+  padding: 26px 32px;
+  overflow: hidden;
+  border: 2px solid rgba(255, 243, 184, 0.28);
+  background: linear-gradient(112deg, rgba(40, 56, 108, 0.92), rgba(76, 36, 118, 0.86));
+  box-shadow: inset 0 2px 16px rgba(0, 0, 0, 0.45);
+}
+.xl-s1-slot--active {
+  border-color: var(--xl-accent-light);
+  box-shadow: 0 0 18px rgba(244, 201, 93, 0.42), inset 0 0 18px rgba(255, 243, 184, 0.12);
+}
+.xl-s1-slot--locked {
+  background: linear-gradient(115deg, rgba(30, 32, 38, 0.9), rgba(16, 18, 22, 0.92));
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.xl-s1-slot__photo {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 58%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(to right, transparent 0%, #000 44%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 44%);
+  filter: saturate(0.7) contrast(1.1);
+}
+.xl-s1-badge {
+  display: inline-block;
+  padding: 6px 22px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #FFF7CC, #F0C45C);
+  color: #1B160F;
+  font: 700 32px/1.2 var(--xl-font-sans);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- 4. S2 黑金微雕花数字对比双卡（直叠口播胸前） ---------- */
+.xl-s2-pair {
+  position: absolute;
+  left: 120px;
+  right: 120px;
+  top: 860px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 26px;
+}
+.xl-s2-card {
+  position: relative;
+  padding: 28px 22px 24px;
+  border-radius: 18px;
+  background: #0E0E10;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.62);
+  text-align: center;
+}
+/* 顶部微雕花纹饰线 */
+.xl-s2-card::before {
+  content: "─── ✦ ───";
+  display: block;
+  margin-bottom: 12px;
+  font-size: 16px;
+  letter-spacing: 3px;
+  color: rgba(255, 243, 184, 0.78);
+}
+.xl-s2-metric {
+  margin: 16px 0 14px;
+  padding: 20px 12px;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #3A1D42, #25112B);
+  font: 700 84px/1.05 var(--xl-font-num);
+  color: var(--xl-accent-light);
+  letter-spacing: 1px;
+}
+.xl-s2-note {
+  font: 400 26px/1.3 var(--xl-font-sans);
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* ---------- 5. S3 极简暗色磨砂细框竖卡（并列盘点） ---------- */
+.xl-s3-grid {
+  position: absolute;
+  left: 120px;
+  right: 120px;
+  top: 330px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.xl-s3-card {
+  position: relative;
+  min-height: 360px;
+  padding: 28px 18px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  background:
+    radial-gradient(circle at 50% 100%, rgba(93, 164, 232, 0.28), transparent 62%),
+    radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    rgba(15, 19, 28, 0.88);
+  background-size: 100% 100%, 16px 16px, 100% 100%;
+  box-shadow: 0 14px 28px rgba(0, 0, 0, 0.5);
+  text-align: center;
+}
+
+/* ---------- 6. S4 浅米白编辑纸张卡（暖纸纹+细工程网格+0%起扫高亮） ---------- */
+.xl-s4-paper {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgba(27, 73, 120, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(27, 73, 120, 0.055) 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 32%, #FAF8F2 0%, var(--xl-bg-paper) 58%, var(--xl-bg-paper-2) 100%);
+  background-size: 48px 48px, 48px 48px, 100% 100%;
+  color: var(--xl-ink-dark);
+}
+.xl-s4-headline {
+  font: 700 72px/1.22 var(--xl-font-serif);
+  color: #161B24;
+  letter-spacing: 1px;
+}
+/* 荧光笔扫亮底色（入场可由 0% 扫出） */
+.xl-hl {
+  display: inline;
+  padding: 0 10px 4px;
+  background: linear-gradient(180deg, transparent 52%, rgba(244, 201, 93, 0.72) 52% 90%, transparent 90%);
+}
+/* 实体纸张文档卡（带双线报刊框与投影，用于注明出处的摘录/重排） */
+.xl-s4-sheet {
+  position: relative;
+  background: linear-gradient(140deg, #FFFDF7, #EFECE3 70%, #FBF8F0);
+  color: #201D1B;
+  box-shadow: 0 22px 42px rgba(24, 18, 10, 0.24), 0 3px 8px rgba(0, 0, 0, 0.12);
+  padding: 56px 52px;
+}
+.xl-s4-sheet::before {
+  content: "";
+  position: absolute;
+  inset: 18px;
+  border: 1.5px solid rgba(92, 80, 63, 0.42);
+  pointer-events: none;
+}
+
+/* ---------- 7. S6 口播轻叠加立体字（无笨重黑灰框：3D拉丝银 / 暖金泛光） ---------- */
+.xl-metal-word {
+  font: 400 132px/1.12 var(--xl-font-sub);
+  letter-spacing: 4px;
+  background: linear-gradient(170deg, #FFFFFF 8%, #C4C8D0 28%, #FFFFFF 48%, #9EA6B4 72%, #F5F7FA 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.75);
+  filter: drop-shadow(0 5px 0 #3E434D) drop-shadow(0 12px 18px rgba(0, 0, 0, 0.72));
+}
+.xl-gold-word {
+  font: 400 128px/1.12 var(--xl-font-sub);
+  letter-spacing: 3px;
+  background: linear-gradient(180deg, #FFFDE4 0%, #FFF1B6 36%, #FFCD68 82%, #FFE49C 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 0 #8E501E) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.76));
+}
+/* 暖金底扫光细线（配胸前换字 / 重点词） */
+.xl-gold-beam {
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #F7B953 24%, #FFFACF 50%, #F7B953 76%, transparent);
+  box-shadow: 0 0 12px rgba(255, 161, 34, 0.85);
+}
+
+/* ---------- 8. S7 警示红书法实拍三连卡（胸前三卡并排） ---------- */
+.xl-s7-trio {
+  position: absolute;
+  left: 114px;
+  right: 114px;
+  top: 840px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+.xl-s7-card {
+  position: relative;
+  height: 410px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  background: linear-gradient(180deg, #7A0B14 0%, #4A050B 56%, #1D0306 100%);
+  box-shadow: 0 16px 30px rgba(0, 0, 0, 0.58);
+}
+.xl-s7-card__photo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 54%;
+  width: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 38%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 38%);
+}
+
+/* ---------- 9. S8 电影感黑白海报封页（无边框+拉丝银巨字+底部大贴纸） ---------- */
+.xl-s8-poster {
+  position: absolute;
+  inset: 0;
+  background: #0B0C0E;
+}
+.xl-s8-poster__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.38) brightness(0.42);
+}
+
+/* ---------- 10. S9 口播胸前磨砂人物/机构横卡 ---------- */
+.xl-s9-banner {
+  position: absolute;
+  left: 124px;
+  right: 124px;
+  top: 960px;
+  height: 196px;
+  border-radius: 22px;
+  padding: 20px 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1.5px solid rgba(255, 243, 206, 0.42);
+  background: linear-gradient(125deg, rgba(20, 32, 54, 0.78), rgba(13, 18, 30, 0.86));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.48);
+}
+
+/* ---------- 11. D5 去背白描边写实贴纸 ---------- */
+.xl-sticker {
+  display: block;
+  filter:
+    drop-shadow(0 0 2px #FFFFFF)
+    drop-shadow(3px 0 0 #FFFFFF)
+    drop-shadow(-3px 0 0 #FFFFFF)
+    drop-shadow(0 3px 0 #FFFFFF)
+    drop-shadow(0 -3px 0 #FFFFFF)
+    drop-shadow(0 14px 22px rgba(0, 0, 0, 0.48));
+}
+/* 浅纸面正片叠底融底（纯白棚拍图） */
+.xl-sticker--multiply {
+  mix-blend-mode: multiply;
+  filter: contrast(1.04) drop-shadow(0 12px 18px rgba(24, 18, 10, 0.16));
+}

@@ -1,0 +1,84 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>财经剪辑组件库 · 静帧选型</title>
+<style>
+@font-face{font-family:xy;src:url('../稳就业工程/动效_v2/01-03_破冰开场/assets/XinYiGuanHei.ttf')}
+*{box-sizing:border-box}body{--bg:#101416;--line:#323839;--gold:#f2d398;--dim:#a1acab;background:var(--bg);color:#f4f4f0;margin:0;font:15px/1.6 -apple-system,"PingFang SC",sans-serif;color-scheme:dark}
+main{width:min(94%,1250px);margin:22px auto}header,.flex,form,nav,.row{display:flex;gap:10px;align-items:center}header,.row{justify-content:space-between}header{padding-bottom:17px;border-bottom:1px solid var(--line)}h1,h2,p{margin:0}h1{font:30px xy}h2{font-size:23px}small,#eyebrow,em{font:13px Menlo,monospace;color:var(--gold)}#stats,p,summary,figcaption{color:var(--dim);font-size:14px}a{color:var(--gold);text-decoration:none;cursor:pointer}
+button,input{font:inherit;color:inherit;background:#1b2124;border:1px solid var(--line);border-radius:7px;padding:7px 13px}button{cursor:pointer}button:hover,.active{background:#292720;border-color:var(--gold);color:var(--gold)}
+nav{margin:18px 0;flex-wrap:wrap;gap:7px}nav input{margin-left:auto;width:234px}nav button{font-size:14px}section{display:grid;gap:36px;grid-template-columns:310px 1fr}aside{max-height:calc(100vh - 176px);overflow:auto;scrollbar-width:thin;padding-right:8px}.entry{width:100%;display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:center;margin-bottom:6px;text-align:left;padding:7px 10px;border-color:transparent;background:#191e21}.entry img{width:44px;height:65px;object-fit:cover;border-radius:3px}.entry b{font-weight:520;display:block}.entry em{display:block;font-size:12px;color:var(--dim);padding-bottom:1px}.active em{color:var(--gold)}
+article{min-width:0}article .row{flex-wrap:wrap}article>p{margin:4px 0 15px}#eyebrow{font-size:12px}#mode{font-size:13px}#mode.active{background:var(--gold);color:#181919}
+#shots{display:flex;align-items:start;gap:12px;justify-content:center;background:#0a0d0f;border:1px solid #252a2c;padding:15px;border-radius:10px}
+figure{margin:0;min-width:0;width:100%;max-width:min(275px,26vh)}figure img,canvas{width:100%;display:block;border-radius:5px;cursor:zoom-in;aspect-ratio:9/16;object-fit:cover}figcaption{text-align:center;font-size:12px;margin-top:7px}
+form{flex-wrap:wrap;margin:14px 0}form input{width:84px;text-align:center;color:var(--gold)}label{font-size:14px}form button{font-size:14px}#err{color:#ffb690;font-size:14px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:14px 0;font-size:14px}dt{color:var(--dim)}dd{margin:0}footer{border-top:1px solid var(--line);padding-top:14px;font-size:14px}footer button{font-size:14px}
+dialog{background:#0b0f11;width:100%;height:100dvh;max-width:none;max-height:none;border:0;padding:14px;text-align:center}dialog #big{object-fit:contain;cursor:default;display:block;object-fit:contain;width:100%;height:calc(100% - 65px);margin-bottom:12px}dialog button{margin:0 5px}#empty{padding:15px 0}textarea{width:100%;height:95px;margin-top:12px}
+[hidden]{display:none!important}
+@media(max-width:850px){section{grid-template-columns:215px 1fr;gap:13px}.entry{gap:8px;font-size:13px}.entry em{font-size:10px}.entry img{width:38px;height:54px}nav input{margin-left:0}#shots{gap:6px;padding:9px}}
+@media(max-width:690px){header{display:block}h1{font-size:24px;margin-bottom:7px}main{margin-top:12px}header{padding-bottom:9px}nav{margin:10px 0}nav button{padding:6px 8px;font-size:13px}nav input{width:100%}section{display:block}aside{display:flex;gap:6px;overflow:auto;padding:0;margin-bottom:12px}.entry{flex:0 0 188px;grid-template-columns:32px auto;padding:5px}.entry img{width:32px;height:48px}.entry em{font-size:10px}h2{font-size:20px}figcaption{font-size:10px}#shots{overflow:auto;justify-content:flex-start}figure{max-width:none;min-width:31%;flex:1 0 31%}#shots:has(figure:nth-child(4)) figure{min-width:41%}footer.row{gap:10px}form{gap:6px}form input{width:65px}form button{padding:6px 8px}}
+</style>
+<main>
+<header><div class="flex"><h1>财经剪辑组件库</h1><small>v0.1</small></div><div id="stats"></div></header>
+<nav id="nav"><input id="q" type="search" placeholder="搜索编号、场景或关键词" aria-label="搜索组件"></nav>
+<section><aside id="list"></aside>
+<article id="detail">
+<div class="row"><div><span id="eyebrow"></span><h2 id="name"></h2></div><button id="mode"></button></div>
+<p id="use"></p>
+<div id="shots"></div>
+<form id="edit" hidden><label>前词　<input id="from" value="招人" maxlength="2"></label>→ <label>后词　<input id="to" value="留人" maxlength="2"></label><button type="submit">更新静帧</button><button type="button" id="restore">用原词</button></form><div id="err" role="alert"></div>
+<dl><dt>替换内容</dt><dd id="params"></dd><dt>使用提醒</dt><dd id="guard"></dd></dl>
+<footer class="row"><a id="source" target="_blank" rel="noopener">查看原项目动效 ↗</a><a id="original" target="_blank" rel="noopener">原镜关键帧 ↗</a><button id="copy">复制选用要求</button></footer><textarea aria-label="选用要求" id="manual" hidden readonly></textarea>
+</article></section>
+</main>
+<dialog id="zoom"><canvas id="big" width="1080" height="1920"></canvas><button id="prev">上一张</button><button id="next">下一张</button><button id="close">关闭</button></dialog>
+<script src="目录.js"></script><script src="组件/D2-01.js"></script>
+<script>
+const $=k=>document.getElementById(k),lib=window.financeLibrary,groups=['全部',...new Set(lib.map(r=>r.group))],cover=r=>r.frames.at(r.cover);
+const selected=()=>lib.find(r=>r.id===location.hash.slice(1))||lib[0];
+let item=selected(),group='全部',demo=!!item.module,index=0,applied=null;
+const resources=document.fonts.load('120px xy').catch(()=>{});
+function drawBackdrop(g){const gr=g.createLinearGradient(0,0,0,1920);gr.addColorStop(0,'#1c222d');gr.addColorStop(0.55,'#11151d');gr.addColorStop(1,'#090b10');g.fillStyle=gr;g.fillRect(0,0,1080,1920);}
+$('stats').textContent=lib.length+' 个候选样例　/　'+lib.filter(r=>r.module).length+' 个可试换文案　·　来自《稳就业》';
+for(let s of groups){let b=document.createElement('button');b.textContent=s;b.onclick=()=>{group=s;filter()};$('nav').insertBefore(b,$('q'))}
+function choose(r){item=r;history.replaceState(null,'','#'+item.id);demo=!!r.module;detail();highlight()}
+function highlight(){for(const b of $('list').querySelectorAll('button'))b.classList.toggle('active',b.dataset.id===item.id)}
+function filter(){
+ let key=$('q').value.trim().toLowerCase(),found=lib.filter(r=>(group==='全部'||r.group===group)&&[r.title,r.id,r.group,r.params,r.use,r.guard].join(' ').toLowerCase().includes(key));
+ for(const b of $('nav').querySelectorAll('button'))b.classList.toggle('active',b.textContent===group);
+ $('list').replaceChildren();$('detail').hidden=!found.length;
+ if(!found.length){$('list').innerHTML='<p id="empty">未找到样例，换个关键词或选择全部。</p>';return}
+ for(let r of found){let b=document.createElement('button');b.className='entry';b.dataset.id=r.id;b.innerHTML='<img alt="" src="'+cover(r)+'"><div><em>'+r.id+' · '+(r.module?'可试换文案':r.group)+'</em><b>'+r.title+'</b></div>';b.onclick=()=>choose(r);$('list').append(b)}
+ choose(found.includes(item)?item:found[0])
+}
+function figure(pic,text,n){
+ let el=document.createElement('figure'),c=document.createElement('figcaption');c.textContent=text;pic.onclick=()=>{show(n);$('zoom').showModal()};el.append(pic,c);$('shots').append(el)
+}
+function show(n){
+ const imgs=$('shots').querySelectorAll('img,canvas');index=(n+imgs.length)%imgs.length;let pic=imgs[index];let paint=()=>{if(imgs[index]===pic)$('big').getContext('2d').drawImage(pic,0,0,1080,1920)};if(pic.tagName==='IMG'&&!pic.complete)pic.decode().then(paint);else paint()
+}
+async function render(){
+ $('err').textContent='';$('manual').hidden=true;$('copy').textContent='复制选用要求';
+ if(!demo){$('shots').replaceChildren();item.frames.forEach((path,n)=>{let im=new Image;im.src=path;let f=path.split('/').pop().slice(0,-4);im.alt=item.title;figure(im,f.includes('_')?'镜 '+f.split('_')[0]+' · '+f.split('_')[2].replace('-',':'):f,n)});return}
+ await resources;if(!demo)return;
+ const opts={from:$('from').value.trim(),to:$('to').value.trim()};
+ try{
+ let frames=[2184,3084].map(t=>{let c=document.createElement('canvas');c.width=1080;c.height=1920;let g=c.getContext('2d');drawBackdrop(g);FinanceD201.draw(g,t,opts);return c});
+ $('shots').replaceChildren();frames.forEach((c,j)=>figure(c,j?'换字后 · '+opts.to:'换字前 · '+opts.from,j));applied=opts
+ }catch(e){$('err').textContent=e.message+'。画面仍为上次有效结果。'}
+}
+function detail(){
+ $('eyebrow').textContent=item.id+'    /    '+item.group+'    ·    '+item.status;$('name').textContent=item.title;$('use').textContent=item.use;
+ $('params').textContent=item.params;$('guard').textContent=item.guard;$('source').href=item.preview;$('original').href=cover(item);
+ $('mode').hidden=!item.module;$('mode').textContent=demo?'查看原镜静帧':'试换文案';$('mode').className=demo?'':'active';$('edit').hidden=!demo;
+ render()
+}
+$('q').oninput=filter;$('mode').onclick=()=>{demo=!demo;detail()};$('edit').onsubmit=e=>{e.preventDefault();render()};
+$('restore').onclick=()=>{$('from').value='着力';$('to').value='加力';render()};
+$('prev').onclick=()=>show(index-1);$('next').onclick=()=>show(index+1);$('close').onclick=()=>$('zoom').close();
+$('zoom').onkeydown=e=>{if(e.key==='ArrowLeft')show(index-1);if(e.key==='ArrowRight')show(index+1)};
+$('copy').onclick=async()=>{
+ const words=demo&&applied?'，用「'+applied.from+'」换成「'+applied.to+'」':'';
+ const text='本镜参考财经剪辑组件库 '+item.id+'「'+item.title+'」v'+item.version+words+'。按本期原声和素材重新排版，先给浏览器静态关键帧，等我确认后再做动效。';
+ try{await navigator.clipboard.writeText(text);$('copy').textContent='已复制'}catch{$('manual').value=text;$('manual').hidden=false;$('manual').select()}
+};
+filter();$('list').querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
+</script></html>

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-R06 口播胸前白底问题卡 + 双段荧光笔刷高亮（待确认骨架）</title>
+<link rel="stylesheet" href="../../字体/字体表.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #0d1016; overflow: hidden;
+  }
+  .viewport-shell {
+    position: relative; width: 100vw; height: 100vh; overflow: hidden;
+  }
+  .stage {
+    width: 1080px; height: 1920px;
+    flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate;
+    transform-origin: center center;
+    background: #141820;
+    font-family: var(--xl-font-sans, "PingFang SC", sans-serif);
+    --q-blue: #9CCCE0;
+    --q-active: #27323B;
+    --marker-bg: #D5E04A;
+  }
+  .stage.is-chatcut {
+    background: transparent;
+  }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.72);
+    pointer-events: none; z-index: 95; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* 独立预览浅灰柔焦书房棚拍底景（ChatCut 自动隐藏透明） */
+  .preview-studio-bg {
+    position: absolute; inset: 0; z-index: 1;
+    background:
+      radial-gradient(ellipse 68% 42% at 50% 62%, rgba(238, 240, 244, 0.92) 0%, rgba(196, 200, 208, 0.85) 48%, rgba(126, 132, 142, 0.95) 100%);
+  }
+  .studio-shelf {
+    position: absolute; inset: 0; opacity: 0.42;
+    background:
+      linear-gradient(90deg, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.4) 32%, rgba(28,32,40,0.42) 32.5%, rgba(28,32,40,0.42) 67.5%, rgba(255,255,255,0.4) 68%, rgba(255,255,255,0.4) 100%);
+    filter: blur(18px);
+  }
+  .preview-alpha-pill {
+    position: absolute; left: 50%; top: 262px; transform: translateX(-50%); z-index: 5;
+    padding: 8px 20px; border-radius: 99px;
+    background: rgba(20, 24, 34, 0.44); border: 1px solid rgba(255,255,255,0.28);
+    color: rgba(255,255,255,0.88); font: 500 20px/1 var(--xl-font-sans);
+    letter-spacing: 0.5px; white-space: nowrap;
+  }
+  .stage.is-chatcut .preview-studio-bg,
+  .stage.is-chatcut .preview-alpha-pill,
+  .stage.is-chatcut .sub-preview {
+    display: none !important;
+  }
+
+  /* 字幕上移至白底卡片正上方避让 */
+  .sub-preview {
+    position: absolute;
+    left: 108px; right: 108px; top: 1044px;
+    z-index: 30;
+    text-align: center;
+    font: 400 54px/1.25 var(--xl-font-sub, "XLGuanHei", sans-serif);
+    color: #FFFFFF;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.62), 0 1px 3px rgba(0,0,0,0.88);
+    pointer-events: none;
+    letter-spacing: 1px;
+  }
+
+  /* 胸腹区亮白圆角问题卡片（完全落在 x:108..972, y:231..1536 安全区） */
+  .q-card {
+    position: absolute;
+    left: 118px;
+    right: 118px;
+    top: 1138px;
+    padding: 26px 38px 34px;
+    border-radius: 26px;
+    background: rgba(251, 252, 254, 0.96);
+    box-shadow:
+      0 22px 48px rgba(18, 24, 36, 0.22),
+      0 4px 14px rgba(18, 24, 36, 0.12);
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    will-change: transform, opacity;
+  }
+  /* 1:1 复刻极细虚线内描边框 */
+  .q-card::before {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    border-radius: 18px;
+    border: 2px dashed rgba(176, 188, 204, 0.55);
+    pointer-events: none;
+  }
+
+  /* 顶栏居中品牌/主题徽标 */
+  .brand-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .brand-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 5px;
+    height: 36px;
+  }
+  .brand-bars span {
+    width: 8px;
+    border-radius: 3px;
+    display: block;
+  }
+  .brand-text-col {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.05;
+  }
+  .brand-en {
+    font: 600 16px/1.1 "Helvetica Neue", var(--xl-font-sans);
+    color: #5E7BA3;
+    letter-spacing: 0.4px;
+  }
+  .brand-zh {
+    font: 700 32px/1.15 var(--xl-font-sans);
+    color: #3E5D8E;
+    letter-spacing: 2px;
+  }
+
+  /* 两行清爽低饱和浅蓝斜体问句 */
+  .q-lines {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-family: var(--xl-font-sub, "XLGuanHei", sans-serif);
+    font-size: 64px;
+    line-height: 1.28;
+    letter-spacing: 2px;
+    color: var(--q-blue);
+    text-shadow: 0 2px 6px rgba(130, 178, 206, 0.18);
+  }
+  .q-line-1 { text-align: left; padding-left: 16px; }
+  .q-line-2 { text-align: right; padding-right: 16px; }
+
+  /* 手绘荧光笔刷高亮块（压在文字底层，刷出时文字同步切深炭黑） */
+  .mk-wrap {
+    position: relative;
+    display: inline-block;
+    padding: 0 6px;
+    isolation: isolate;
+  }
+  .mk-brush {
+    position: absolute;
+    left: -6px;
+    right: -6px;
+    top: 8px;
+    bottom: 2px;
+    z-index: 0;
+    background:
+      linear-gradient(94deg, rgba(213,224,74,0.88) 0%, rgba(224,235,88,0.96) 52%, rgba(202,216,66,0.92) 100%);
+    border-radius: 10px 14px 8px 12px;
+    transform-origin: left center;
+    transform: scaleX(0) rotate(-1.2deg);
+    will-change: transform, opacity;
+  }
+  .mk-txt {
+    position: relative;
+    z-index: 1;
+    transition: color 0.14s ease;
+  }
+  .mk-wrap.is-lit .mk-txt {
+    color: var(--q-active);
+    text-shadow: none;
+  }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="safe-guide"></div>
+
+    <!-- 浅灰柔焦棚拍预览底景（ChatCut 自动隐藏变透明） -->
+    <div class="preview-studio-bg">
+      <div class="studio-shelf"></div>
+    </div>
+    <div class="preview-alpha-pill">口播轻叠加预览 · ChatCut 导入自动透明底</div>
+
+    <div class="sub-preview" id="subPreview"></div>
+
+    <!-- 胸前亮白圆角问题卡 -->
+    <section class="q-card" id="qCard">
+      <div class="brand-row" id="brandRow">
+        <div class="brand-bars" aria-hidden="true">
+          <span style="height:34px;background:#35599C;"></span>
+          <span style="height:18px;background:#4A82CC;"></span>
+          <span style="height:24px;background:#5CA8D6;"></span>
+          <span style="height:32px;background:#41C4C4;"></span>
+        </div>
+        <div class="brand-text-col">
+          <span class="brand-en" id="elBrandEn">ByteDance</span>
+          <span class="brand-zh" id="elBrandZh">字节跳动</span>
+        </div>
+      </div>
+
+      <div class="q-lines">
+        <div class="q-line-1" id="elLine1"></div>
+        <div class="q-line-2" id="elLine2"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById && root.getElementById("stage")) ||
+    (root.querySelector && root.querySelector("#stage")) ||
+    document.getElementById("stage");
+  if (!stage) return;
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/{
+    "duration": 5.4,
+    "brandEn": "ByteDance",
+    "brandZh": "字节跳动",
+    "line1": "为什么自己做一个",
+    "hl1": "自己做",
+    "line2": "免费的短剧App?",
+    "hl2": "免费",
+    "exclusiveHighlight": true,
+    "tCardIn": 0.18,
+    "tCardDur": 0.38,
+    "tHl1Start": 2.35,
+    "tHl1Dur": 0.36,
+    "tHl2Start": 3.70,
+    "tHl2Dur": 0.34,
+    "sub1": "这个问题呢，可以分成两个部分",
+    "sub2": "为什么要自己做",
+    "sub3": "和为什么免费",
+    "sfxCues": [
+      { "t": 0.18, "cat": "弹出点亮", "action": "胸前白底问题卡上浮弹入落定", "sfxId": "" },
+      { "t": 2.35, "cat": "纸张书写", "action": "手绘荧光笔刷高亮「自己做」", "sfxId": "" },
+      { "t": 3.70, "cat": "纸张书写", "action": "手绘荧光笔刷切至高亮「免费」", "sfxId": "" }
+    ]
+  }/*__PARAMS_END__*/;
+
+  const state = Object.assign({}, DEFAULT_PARAMS, { showSafe: false, playing: true, t: 0 });
+
+  const els = {
+    card: stage.querySelector("#qCard"),
+    brandEn: stage.querySelector("#elBrandEn"),
+    brandZh: stage.querySelector("#elBrandZh"),
+    line1: stage.querySelector("#elLine1"),
+    line2: stage.querySelector("#elLine2"),
+    sub: stage.querySelector("#subPreview")
+  };
+
+  let mk1Wrap = null, mk1Brush = null, mk2Wrap = null, mk2Brush = null;
+
+  function escHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function renderMark(line, word, prefix) {
+    const s = String(line || ""), w = String(word || "");
+    const idx = w ? s.indexOf(w) : -1;
+    if (idx === -1) return escHtml(s);
+    return `${escHtml(s.slice(0, idx))}<span class="mk-wrap" id="${prefix}Wrap"><span class="mk-brush" id="${prefix}Brush"></span><span class="mk-txt">${escHtml(w)}</span></span>${escHtml(s.slice(idx + w.length))}`;
+  }
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutCubic(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 3); }
+  function easeOutBack(x) {
+    x = clamp01(x);
+    const c1 = 1.25, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  }
+
+  function applyConfig() {
+    stage.classList.toggle("show-safe", !!state.showSafe);
+    els.brandEn.textContent = state.brandEn || "";
+    els.brandZh.textContent = state.brandZh || "";
+    els.line1.innerHTML = renderMark(state.line1, state.hl1, "mk1");
+    els.line2.innerHTML = renderMark(state.line2, state.hl2, "mk2");
+    mk1Wrap = stage.querySelector("#mk1Wrap");
+    mk1Brush = stage.querySelector("#mk1Brush");
+    mk2Wrap = stage.querySelector("#mk2Wrap");
+    mk2Brush = stage.querySelector("#mk2Brush");
+  }
+
+  function renderAt(tSec) {
+    const dur = Number(state.duration) || 5.4;
+    const t = Math.max(0, Math.min(dur, tSec));
+    state.t = t;
+
+    // 1. 白底问题卡轻柔上浮 + 弹性缩放落定（0.18s -> 0.56s）
+    const pIn = easeOutBack((t - state.tCardIn) / Math.max(0.08, state.tCardDur));
+    const opIn = clamp01((t - state.tCardIn) / 0.20);
+    els.card.style.opacity = opIn.toFixed(3);
+    els.card.style.transform = `translate3d(0, ${((1 - opIn) * 52).toFixed(1)}px, 0) scale(${(0.90 + 0.10 * pIn).toFixed(4)})`;
+
+    // 2. 第一段手绘黄绿荧光笔刷（2.35s 起扫）
+    const p1 = easeOutCubic((t - state.tHl1Start) / Math.max(0.08, state.tHl1Dur));
+    const fade1 = state.exclusiveHighlight ? (1 - clamp01((t - (state.tHl2Start - 0.12)) / 0.18)) : 1;
+    if (mk1Brush && mk1Wrap) {
+      mk1Brush.style.transform = `scaleX(${p1.toFixed(4)}) rotate(-1.2deg)`;
+      mk1Brush.style.opacity = fade1.toFixed(3);
+      mk1Wrap.classList.toggle("is-lit", p1 > 0.15 && fade1 > 0.45);
+    }
+
+    // 3. 第二段手绘黄绿荧光笔刷（3.70s 起扫，默认单点轮流聚光）
+    const p2 = easeOutCubic((t - state.tHl2Start) / Math.max(0.08, state.tHl2Dur));
+    if (mk2Brush && mk2Wrap) {
+      mk2Brush.style.transform = `scaleX(${p2.toFixed(4)}) rotate(-1.0deg)`;
+      mk2Brush.style.opacity = "1";
+      mk2Wrap.classList.toggle("is-lit", p2 > 0.15);
+    }
+
+    if (!isChatCut) {
+      if (t < state.tHl1Start - 0.15) els.sub.textContent = state.sub1 || "";
+      else if (t < state.tHl2Start - 0.15) els.sub.textContent = state.sub2 || "";
+      else els.sub.textContent = state.sub3 || "";
+    }
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) {
+    window.addEventListener("resize", fit);
+    fit();
+  }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+  applyConfig();
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); }
+  else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if (state.playing) {
+      const dur = Number(state.duration) || 5.4;
+      let next = state.t + dt;
+      if (next > dur) next = 0;
+      renderAt(next);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") { Object.assign(state, msg.params || {}); applyConfig(); renderAt(state.t); }
+    else if (msg.type === "seek") { state.playing = false; renderAt(Number(msg.t) || 0); }
+    else if (msg.type === "setPlaying") { state.playing = !!msg.playing; lastTs = performance.now(); }
+    else if (msg.type === "replay") { state.playing = true; state.t = 0; lastTs = performance.now(); renderAt(0); }
+  });
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-R06", duration: state.duration };
+})();
+</script>
+</body>
+</html>

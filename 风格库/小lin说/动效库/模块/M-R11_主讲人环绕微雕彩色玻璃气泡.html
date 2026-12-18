@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-R11 主讲人环绕微雕彩色玻璃气泡（待确认骨架）</title>
+<link rel="stylesheet" href="../../字体/字体表.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #0d1016; overflow: hidden; }
+  .viewport-shell { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage {
+    width: 1080px; height: 1920px; flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate; transform-origin: center center;
+    background: #141820;
+    font-family: var(--xl-font-sans, "PingFang SC", sans-serif);
+  }
+  .stage.is-chatcut { background: transparent; }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.72);
+    pointer-events: none; z-index: 95; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* 独立预览柔焦棚拍底景 + 中央主讲人避让虚线框（ChatCut 导入自动完全透明直叠 V1 口播） */
+  .preview-studio-bg {
+    position: absolute; inset: 0; z-index: 1;
+    background: radial-gradient(ellipse 68% 46% at 50% 56%, rgba(235,238,244,0.92) 0%, rgba(186,192,202,0.88) 52%, rgba(114,120,132,0.96) 100%);
+  }
+  .studio-shelf {
+    position: absolute; inset: 0; opacity: 0.42;
+    background: linear-gradient(90deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.42) 32%, rgba(26,30,40,0.46) 32.5%, rgba(26,30,40,0.46) 67.5%, rgba(255,255,255,0.42) 68%, rgba(255,255,255,0.42) 100%);
+    filter: blur(18px);
+  }
+  .speaker-safe-halo {
+    position: absolute;
+    left: 50%; top: 590px;
+    width: 310px; height: 390px;
+    margin-left: -155px;
+    border-radius: 50%;
+    border: 2px dashed rgba(255,255,255,0.45);
+    background: radial-gradient(circle at 50% 45%, rgba(255,255,255,0.16), transparent 72%);
+    z-index: 4;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(30,36,48,0.55);
+    font: 600 20px/1.3 var(--xl-font-sans);
+    text-align: center;
+    pointer-events: none;
+  }
+  .preview-alpha-pill {
+    position: absolute; left: 50%; top: 152px; transform: translateX(-50%); z-index: 5;
+    padding: 7px 18px; border-radius: 99px;
+    background: rgba(20, 24, 34, 0.46); border: 1px solid rgba(255,255,255,0.28);
+    color: rgba(255,255,255,0.88); font: 500 18px/1 var(--xl-font-sans); white-space: nowrap;
+  }
+  .stage.is-chatcut .preview-studio-bg,
+  .stage.is-chatcut .speaker-safe-halo,
+  .stage.is-chatcut .preview-alpha-pill,
+  .stage.is-chatcut .sub-preview { display: none !important; }
+
+  /* 环绕生态气泡层 */
+  .orbs-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  /* 暗宝石微雕玻璃圆球 */
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 18px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 2.5px solid var(--orb-rim);
+    background:
+      radial-gradient(circle at 32% 24%, rgba(255,255,255,0.22) 0%, transparent 42%),
+      radial-gradient(circle at 50% 54%, var(--orb-bg-in) 0%, var(--orb-bg-out) 86%);
+    box-shadow:
+      0 20px 44px rgba(10, 14, 24, 0.42),
+      0 0 24px var(--orb-glow),
+      inset 0 0 26px var(--orb-inner-glow),
+      inset 0 2px 6px rgba(255, 255, 255, 0.28);
+    transform-origin: center center;
+    will-change: transform, opacity;
+  }
+
+  /* 点亮脉冲层（口播提到该项时，球面瞬间从暗宝石切至发光高光态！） */
+  .orb-lit-overlay {
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 38% 30%, rgba(255,255,255,0.34) 0%, var(--orb-lit) 56%, var(--orb-bg-in) 100%);
+    box-shadow: 0 0 46px var(--orb-lit), inset 0 0 24px rgba(255,255,255,0.45);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 0;
+    will-change: opacity;
+  }
+
+  /* 上下对称欧式微雕细花饰 */
+  .orb-orn {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    opacity: 0.62;
+    pointer-events: none;
+  }
+  .orb-orn.top { top: 12px; }
+  .orb-orn.bot { bottom: 12px; transform: translateX(-50%) scaleY(-1); }
+
+  .orb-content {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .orb-zh {
+    font-family: var(--xl-font-sub, "XLGuanHei", sans-serif);
+    color: var(--orb-text);
+    line-height: 1.12;
+    letter-spacing: 1px;
+    text-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    white-space: pre-line;
+  }
+  .orb-en {
+    font: 600 14px/1.15 "Helvetica Neue", var(--xl-font-sans);
+    color: rgba(235, 242, 252, 0.72);
+    letter-spacing: 0.3px;
+    max-width: 90%;
+  }
+
+  .sub-preview {
+    position: absolute;
+    left: 108px; right: 108px; top: 1368px;
+    z-index: 40; text-align: center;
+    font: 400 54px/1.25 var(--xl-font-sub, "XLGuanHei", sans-serif);
+    color: #FFFFFF;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.72), 0 1px 3px rgba(0,0,0,0.95);
+    pointer-events: none; letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="safe-guide"></div>
+    <div class="preview-studio-bg"><div class="studio-shelf"></div></div>
+    <div class="preview-alpha-pill">环绕并列生态气泡 · ChatCut 自动透明底直叠口播</div>
+    <div class="speaker-safe-halo">主讲人面部<br/>天然留白区</div>
+
+    <div class="orbs-layer" id="orbsLayer"></div>
+    <div class="sub-preview" id="subPreview"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById && root.getElementById("stage")) ||
+    (root.querySelector && root.querySelector("#stage")) ||
+    document.getElementById("stage");
+  if (!stage) return;
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  /* 7 枚大小错落的暗宝石微雕玻璃球（全部严守安全区 x:108..972, y:231..1536 且正中空出主讲人脸部！） */
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/{
+    "duration": 7.0,
+    "orbs": [
+      {
+        "zh": "免税店", "en": "Duty-Free Shop",
+        "x": 112, "y": 1134, "size": 374, "fs": 64, "tIn": 0.06,
+        "litStart": 2.05, "litEnd": 3.25,
+        "bgIn": "rgba(22, 44, 46, 0.90)", "bgOut": "rgba(12, 26, 28, 0.94)",
+        "rim": "rgba(130, 212, 224, 0.85)", "glow": "rgba(86, 188, 204, 0.30)",
+        "lit": "rgba(42, 168, 166, 0.94)", "text": "#A6DDF0"
+      },
+      {
+        "zh": "代购", "en": "DaiGou",
+        "x": 114, "y": 334, "size": 274, "fs": 58, "tIn": 0.22,
+        "bgIn": "rgba(34, 44, 96, 0.90)", "bgOut": "rgba(22, 28, 66, 0.94)",
+        "rim": "rgba(140, 158, 234, 0.78)", "glow": "rgba(92, 112, 214, 0.28)",
+        "lit": "rgba(74, 98, 212, 0.94)", "text": "#C6D2FA"
+      },
+      {
+        "zh": "出国买", "en": "Buy Overseas",
+        "x": 110, "y": 728, "size": 236, "fs": 48, "tIn": 0.36,
+        "bgIn": "rgba(68, 36, 54, 0.90)", "bgOut": "rgba(42, 22, 36, 0.94)",
+        "rim": "rgba(218, 148, 184, 0.76)", "glow": "rgba(182, 96, 142, 0.26)",
+        "lit": "rgba(176, 82, 132, 0.94)", "text": "#F4C2D8"
+      },
+      {
+        "zh": "海南\n离岛免税", "en": "Offshore Duty-Free",
+        "x": 494, "y": 252, "size": 204, "fs": 32, "tIn": 0.46,
+        "bgIn": "rgba(72, 54, 30, 0.90)", "bgOut": "rgba(44, 32, 16, 0.94)",
+        "rim": "rgba(218, 186, 128, 0.78)", "glow": "rgba(184, 146, 84, 0.26)",
+        "lit": "rgba(186, 144, 72, 0.94)", "text": "#F4DFB4"
+      },
+      {
+        "zh": "转运海淘", "en": "Overseas Direct Mail",
+        "x": 672, "y": 462, "size": 294, "fs": 50, "tIn": 0.54,
+        "bgIn": "rgba(56, 76, 30, 0.90)", "bgOut": "rgba(36, 50, 18, 0.94)",
+        "rim": "rgba(188, 214, 118, 0.80)", "glow": "rgba(146, 182, 76, 0.28)",
+        "lit": "rgba(128, 174, 62, 0.94)", "text": "#E8F5C4"
+      },
+      {
+        "zh": "机场买", "en": "Buy At The Airport",
+        "x": 744, "y": 826, "size": 224, "fs": 44, "tIn": 0.62,
+        "bgIn": "rgba(64, 34, 92, 0.90)", "bgOut": "rgba(40, 20, 62, 0.94)",
+        "rim": "rgba(188, 142, 232, 0.78)", "glow": "rgba(142, 86, 204, 0.28)",
+        "lit": "rgba(136, 74, 202, 0.94)", "text": "#E0C4FA"
+      },
+      {
+        "zh": "跨境电商", "en": "Cross-Border E-Commerce",
+        "x": 668, "y": 1152, "size": 292, "fs": 50, "tIn": 0.70,
+        "litStart": 4.25, "litEnd": 5.45,
+        "bgIn": "rgba(28, 52, 98, 0.90)", "bgOut": "rgba(16, 32, 66, 0.94)",
+        "rim": "rgba(128, 174, 238, 0.82)", "glow": "rgba(74, 134, 224, 0.30)",
+        "lit": "rgba(38, 108, 224, 0.95)", "text": "#C2DCFA"
+      }
+    ],
+    "tOutStart": 6.05,
+    "subs": [
+      "咱们从各种渠道买这些进口东西",
+      "比如说免税店、代购、跨境电商",
+      "免税到底免在哪里？"
+    ],
+    "sfxCues": [
+      { "t": 0.06, "cat": "弹出点亮", "action": "7 枚暗宝石微雕玻璃球错峰弹入环绕", "sfxId": "" },
+      { "t": 2.05, "cat": "弹出点亮", "action": "重点球 1「免税店」高光脉冲点亮", "sfxId": "" },
+      { "t": 4.25, "cat": "弹出点亮", "action": "重点球 2「跨境电商」高光脉冲点亮", "sfxId": "" }
+    ]
+  }/*__PARAMS_END__*/;
+
+  const state = Object.assign({}, DEFAULT_PARAMS, { showSafe: false, playing: true, t: 0 });
+  const layer = stage.querySelector("#orbsLayer");
+  const sub = stage.querySelector("#subPreview");
+  let orbEls = [];
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutBack(x) { x = clamp01(x); const c1 = 1.45, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+  function easeInOutSine(x) { x = clamp01(x); return -(Math.cos(Math.PI * x) - 1) / 2; }
+
+  const ORN_SVG = `<svg width="64" height="16" viewBox="0 0 64 16"><path d="M4 11 Q18 11 26 9 L32 3 L38 9 Q46 11 60 11" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.5" stroke-linecap="round"/><circle cx="32" cy="11" r="2" fill="rgba(255,255,255,0.8)"/></svg>`;
+
+  function buildOrbs() {
+    layer.innerHTML = "";
+    orbEls = (state.orbs || []).map((o, idx) => {
+      const el = document.createElement("div");
+      el.className = "orb";
+      el.style.left = o.x + "px";
+      el.style.top = o.y + "px";
+      el.style.width = o.size + "px";
+      el.style.height = o.size + "px";
+      el.style.setProperty("--orb-bg-in", o.bgIn);
+      el.style.setProperty("--orb-bg-out", o.bgOut);
+      el.style.setProperty("--orb-rim", o.rim);
+      el.style.setProperty("--orb-glow", o.glow);
+      el.style.setProperty("--orb-inner-glow", o.glow);
+      el.style.setProperty("--orb-lit", o.lit);
+      el.style.setProperty("--orb-text", o.text);
+      el.innerHTML = `
+        <div class="orb-lit-overlay"></div>
+        <div class="orb-orn top">${ORN_SVG}</div>
+        <div class="orb-content">
+          <div class="orb-zh" style="font-size:${o.fs || 48}px;">${o.zh}</div>
+          ${o.en ? `<div class="orb-en" style="font-size:${Math.max(11, Math.round((o.size || 240) * 0.052))}px;">${o.en}</div>` : ""}
+        </div>
+        <div class="orb-orn bot">${ORN_SVG}</div>
+      `;
+      layer.appendChild(el);
+      return { el, litEl: el.querySelector(".orb-lit-overlay"), data: o, idx };
+    });
+  }
+
+  function applyConfig() {
+    stage.classList.toggle("show-safe", !!state.showSafe);
+    buildOrbs();
+  }
+
+  function renderAt(tSec) {
+    const dur = Number(state.duration) || 7.0;
+    const t = Math.max(0, Math.min(dur, tSec));
+    state.t = t;
+    const tOut = Number(state.tOutStart) || 6.05;
+
+    orbEls.forEach(({ el, litEl, data, idx }) => {
+      const tIn = data.tIn || 0;
+      const pIn = easeOutBack((t - tIn) / 0.44);
+      const opIn = clamp01((t - tIn) / 0.22);
+
+      // 退场错峰散开
+      const outStart = tOut + idx * 0.045;
+      const pOut = clamp01((t - outStart) / 0.42);
+      const opOut = 1 - pOut;
+
+      // 持续零重力柔和漂浮（每个球不同相位）
+      const floatX = Math.sin(t * 1.45 + idx * 1.7) * 9;
+      const floatY = Math.cos(t * 1.25 + idx * 2.1) * 11;
+
+      // 轮流点亮高光脉冲（如果该球设置了 litStart..litEnd）
+      let litP = 0;
+      if (data.litStart !== undefined && data.litEnd !== undefined) {
+        const up = easeInOutSine((t - data.litStart) / 0.22);
+        const down = 1 - easeInOutSine((t - (data.litEnd - 0.28)) / 0.28);
+        litP = Math.max(0, Math.min(up, down));
+      }
+      litEl.style.opacity = litP.toFixed(3);
+
+      const cx = data.x + data.size / 2;
+      const pushOutX = (cx < 540 ? -1 : 1) * pOut * 46;
+      const sc = (0.55 + 0.45 * pIn) * (1 + litP * 0.075) * (1 - pOut * 0.18);
+      el.style.opacity = (opIn * opOut).toFixed(3);
+      el.style.transform = `translate3d(${(floatX + pushOutX).toFixed(1)}px, ${(floatY - pOut * 22).toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+    });
+
+    if (!isChatCut) {
+      const subs = state.subs || [];
+      if (t < 2.0) sub.textContent = subs[0] || "";
+      else if (t < 4.2) sub.textContent = subs[1] || "";
+      else sub.textContent = subs[2] || "";
+    }
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) { window.addEventListener("resize", fit); fit(); }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+  applyConfig();
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); }
+  else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if (state.playing) {
+      const dur = Number(state.duration) || 7.0;
+      let next = state.t + dt;
+      if (next > dur) next = 0;
+      renderAt(next);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") { Object.assign(state, msg.params || {}); applyConfig(); renderAt(state.t); }
+    else if (msg.type === "seek") { state.playing = false; renderAt(Number(msg.t) || 0); }
+    else if (msg.type === "setPlaying") { state.playing = !!msg.playing; lastTs = performance.now(); }
+    else if (msg.type === "replay") { state.playing = true; state.t = 0; lastTs = performance.now(); renderAt(0); }
+  });
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-R11", duration: state.duration };
+})();
+</script>
+</body>
+</html>

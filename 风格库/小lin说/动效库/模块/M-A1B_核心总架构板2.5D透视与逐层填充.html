@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-A1B 核心总架构板 2.5D 对照 & 三层逐层填充（1:1 复刻 M02 / M03）</title>
+<link rel="stylesheet" href="../../皮肤基线.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #07080a; overflow: hidden; }
+  .viewport-shell { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage {
+    width: 1080px; height: 1920px;
+    flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate;
+    transform-origin: center center;
+    background: #0B0D12;
+    color: #FFFFFF;
+    font-family: var(--xl-font-sans);
+  }
+
+  .photo-backdrop {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; filter: brightness(0.24) saturate(0.45) contrast(1.1);
+    z-index: 0;
+  }
+  .dark-overlay {
+    position: absolute; inset: 0; z-index: 1;
+    background:
+      radial-gradient(ellipse at 50% 30%, rgba(244, 201, 93, 0.10), transparent 56%),
+      linear-gradient(180deg, rgba(8,10,14,0.55) 0%, rgba(8,10,14,0.72) 65%, rgba(16,12,6,0.92) 100%);
+  }
+  /* 底部暗金城市积木剪影（1:1 呼应胖东来总板底部视觉世界） */
+  .city-skyline {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 420px; z-index: 3;
+    pointer-events: none; opacity: 0.72;
+  }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.78);
+    pointer-events: none; z-index: 90; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* =====================================================================
+   * 模式 1：1:1 复刻 M02 胖东来 2.5D 透视总板 + 三行同步拍出「难扩张」
+   * ===================================================================== */
+  .m02-scene {
+    position: absolute; inset: 0; z-index: 12;
+    perspective: 2200px;
+  }
+  .s1-board {
+    position: absolute; left: 50%; top: 248px;
+    width: 572px; /* 初始紧凑单列居中，转折时平滑拓宽至 848px */
+    padding: 32px 30px 30px;
+    border-radius: 26px;
+    border: 3px solid var(--xl-accent-light, #F6F0A8);
+    background: linear-gradient(150deg, rgba(20, 20, 18, 0.94), rgba(10, 11, 15, 0.96));
+    box-shadow: 0 0 28px rgba(244, 201, 93, 0.30), 0 26px 52px rgba(0, 0, 0, 0.72);
+    transform-origin: 50% 45%;
+    will-change: transform, width;
+    overflow: hidden;
+  }
+  .s1-board::before {
+    content: ""; position: absolute; inset: 11px;
+    border-radius: 18px; border: 1px solid rgba(255, 240, 180, 0.28); pointer-events: none;
+  }
+  .s1-head { text-align: center; margin-bottom: 20px; }
+  .s1-title {
+    font: 400 70px/1.12 "XLGuanHei", var(--xl-font-sub);
+    color: var(--xl-accent-light, #F6F0A8);
+    letter-spacing: 6px;
+    text-shadow: 0 0 20px rgba(244, 201, 93, 0.45);
+  }
+  .s1-en {
+    margin-top: 4px;
+    font: 500 17px/1.2 var(--xl-font-sans); color: rgba(255,244,204,0.58); letter-spacing: 2px;
+  }
+  /* 初始不占死高度，拓宽时平滑展开 */
+  .s1-subbar-wrap {
+    height: 0; margin-top: 0; overflow: hidden;
+    display: flex; justify-content: center; align-items: center;
+  }
+  .s1-subbar {
+    width: 420px; height: 46px; border-radius: 10px;
+    background: linear-gradient(135deg, #FFF5AE, var(--xl-accent, #ECD870));
+    color: #1D180E;
+    display: flex; align-items: center; justify-content: center;
+    font: 400 32px/1 "XLGuanHei", var(--xl-font-sub); letter-spacing: 4px;
+    box-shadow: 0 8px 18px rgba(0,0,0,0.35);
+    opacity: 0;
+  }
+
+  .m02-rows { display: flex; flex-direction: column; gap: 18px; }
+  .m02-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+  .adv-card {
+    position: relative;
+    flex: none;
+    width: 506px; height: 156px; border-radius: 14px;
+    padding: 18px 26px 18px 18px;
+    display: flex; align-items: center; gap: 14px;
+    border: 1.5px solid rgba(255, 243, 184, 0.38);
+    background:
+      radial-gradient(ellipse at 82% 50%, rgba(164, 92, 232, 0.24), transparent 64%),
+      linear-gradient(115deg, rgba(44, 66, 134, 0.94), rgba(88, 38, 128, 0.90));
+    box-shadow: inset 0 2px 14px rgba(0,0,0,0.4);
+    overflow: hidden;
+  }
+  .adv-badge {
+    position: absolute; left: 0; top: 0;
+    padding: 5px 16px; border-radius: 12px 0 12px 0;
+    background: linear-gradient(135deg, #FFF6BC, #ECCB62);
+    color: #1B150A; font: 700 18px/1.1 var(--xl-font-sans);
+    z-index: 3;
+  }
+  .adv-icon {
+    position: relative; flex: none;
+    width: 128px; height: 118px;
+    margin-top: 12px;
+    filter: drop-shadow(0 8px 14px rgba(0,0,0,0.42));
+  }
+  .adv-text-col {
+    flex: 1; min-width: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+  }
+  .adv-title {
+    font: 400 56px/1.12 "XLGuanHei", var(--xl-font-sub);
+    color: #FFFFFF; letter-spacing: 4px;
+    white-space: nowrap;
+    text-shadow: 0 4px 12px rgba(0,0,0,0.42);
+  }
+  .adv-en {
+    margin-top: 8px; font: 500 19px/1.2 var(--xl-font-sans);
+    color: rgba(255,255,255,0.74); letter-spacing: 0.6px;
+    white-space: nowrap;
+  }
+
+  .m02-right-col {
+    display: flex; align-items: center; gap: 8px;
+    margin-left: 10px;
+    flex: none;
+    width: 266px;
+  }
+  .row-chevrons {
+    width: 34px; text-align: center; font: 700 32px/1 var(--xl-font-num);
+    color: rgba(255, 243, 184, 0.82); opacity: 0; flex: none;
+  }
+
+  /* 右侧酒红警戒飘带「难扩张」结论卡（1:1 复刻 M02） */
+  .con-card {
+    position: relative; width: 224px; height: 156px; border-radius: 14px; flex: none;
+    border: 2px solid rgba(244, 198, 118, 0.78);
+    background: linear-gradient(145deg, #6E1624 0%, #440B14 64%, #2B060C 100%);
+    box-shadow: 0 12px 24px rgba(0,0,0,0.52), inset 0 0 18px rgba(255, 196, 108, 0.14);
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden; opacity: 0; transform: scale(1.25);
+  }
+  .con-tape {
+    position: absolute; width: 320px; height: 18px;
+    background: repeating-linear-gradient(45deg, #D9B65E 0 12px, #2D180C 12px 24px);
+    opacity: 0.72;
+  }
+  .con-tape--1 { top: 20px; left: -40px; transform: rotate(-16deg); }
+  .con-tape--2 { bottom: 20px; left: -40px; transform: rotate(-16deg); }
+  .con-text {
+    position: relative; z-index: 2;
+    font: 400 48px/1.1 "XLGuanHei", var(--xl-font-sub);
+    color: #FFF4CC; letter-spacing: 4px;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.8);
+  }
+
+  /* =====================================================================
+   * 模式 2：1:1 复刻 M03 红果三层业务总板逐层填充
+   * ===================================================================== */
+  .m03-scene {
+    position: absolute; inset: 0; z-index: 12; display: none;
+  }
+  .m03-frame {
+    position: absolute; left: 126px; right: 126px; top: 266px;
+    padding: 0 0 28px 34px;
+    border-left: 3px solid rgba(255, 255, 255, 0.75);
+    border-bottom: 3px solid rgba(255, 255, 255, 0.75);
+    border-radius: 0 0 0 24px;
+  }
+  .m03-head { margin-bottom: 24px; }
+  .m03-title {
+    font: 400 56px/1.12 "XLGuanHei", var(--xl-font-sub); color: #FFFFFF; letter-spacing: 3px;
+  }
+  .m03-en { margin-top: 4px; font: 500 18px/1.2 var(--xl-font-sans); color: rgba(255,255,255,0.52); }
+  .m03-slots { display: flex; flex-direction: column; gap: 22px; }
+  .m03-slot {
+    position: relative; height: 214px; border-radius: 16px;
+    background: linear-gradient(145deg, #272A30, #1B1D22);
+    border: 2px solid rgba(255, 255, 255, 0.14);
+    overflow: hidden;
+  }
+  .m03-fill {
+    position: absolute; inset: 0;
+    padding: 32px 36px;
+    display: flex; flex-direction: column; justify-content: center;
+    opacity: 0; transform: translateX(-36px);
+  }
+  .m03-fill--0 { background: linear-gradient(110deg, #9E266B 0%, #581C4B 58%, #28142B 100%); }
+  .m03-fill--1 { background: linear-gradient(110deg, #6E2334 0%, #3E1824 58%, #211016 100%); }
+  .m03-fill--2 { background: linear-gradient(110deg, #165B8E 0%, #103A64 58%, #0D1E34 100%); }
+  .m03-word {
+    font: 400 84px/1.05 "XLGuanHei", var(--xl-font-sub);
+    color: #FFFFFF; letter-spacing: 6px;
+    text-shadow: 0 6px 18px rgba(0,0,0,0.45);
+  }
+  .m03-sub { margin-top: 8px; font: 500 22px/1.2 var(--xl-font-sans); color: rgba(255,255,255,0.72); letter-spacing: 1.5px; }
+  .m03-right-art {
+    position: absolute; right: 28px; top: 50%; transform: translateY(-50%);
+    width: 150px; height: 150px; opacity: 0.24; color: #FFFFFF;
+  }
+
+  /* 底部居中主讲人小窗（安全区内 y=1170..1460） */
+  .pip-bottom {
+    position: absolute; left: 50%; top: 1170px; transform: translateX(-50%);
+    width: 284px; height: 284px; border-radius: 50%; overflow: hidden;
+    border: 4px solid rgba(255, 243, 184, 0.88);
+    box-shadow: 0 18px 36px rgba(0,0,0,0.62);
+    z-index: 30;
+  }
+  .pip-bottom img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 34%; }
+  .stage.is-chatcut .pip-bottom,
+  .stage.is-chatcut .sub-preview { display: none; }
+
+  .sub-preview {
+    position: absolute; left: 50%; top: 1094px; transform: translateX(-50%);
+    max-width: 840px; white-space: nowrap; text-align: center;
+    font: 400 54px/1.18 "XLGuanHei", var(--xl-font-sub); color: #FFFFFF;
+    letter-spacing: 1px;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.88), 0 2px 18px rgba(0,0,0,0.62);
+    z-index: 40;
+  }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <img class="photo-backdrop" src="../../../../稳就业工程/动效_v2/01-03_破冰开场/assets/broll_03.jpg" alt="" />
+    <div class="dark-overlay"></div>
+    <svg class="city-skyline" viewBox="0 0 1080 420" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="bldG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#D4AE5E" stop-opacity="0.55"/>
+          <stop offset="100%" stop-color="#2A1D0A" stop-opacity="0.95"/>
+        </linearGradient>
+      </defs>
+      <path d="M0 420 V240 H70 V180 H130 V260 H185 V120 H255 V210 H315 V155 H390 V250 H460 V190 H540 V265 H615 V140 H690 V220 H750 V165 H825 V235 H890 V130 H965 V215 H1025 V175 H1080 V420 Z" fill="url(#bldG)"/>
+    </svg>
+    <div class="safe-guide"></div>
+
+    <!-- 模式 1：M02 胖东来 2.5D 透视总板三行对照 -->
+    <div class="m02-scene" id="m02Scene">
+      <div class="s1-board" id="s1Board">
+        <div class="s1-head">
+          <div class="s1-title" id="bTitle">胖东来</div>
+          <div class="s1-en" id="bEn">Pangdonglai Grocery Store</div>
+          <div class="s1-subbar-wrap" id="bSubbarWrap">
+            <div class="s1-subbar" id="bSubbar">区域性超市</div>
+          </div>
+        </div>
+
+        <div class="m02-rows">
+          <div class="m02-row">
+            <div class="adv-card">
+              <div class="adv-badge">特点一</div>
+              <svg class="adv-icon" viewBox="0 0 80 80">
+                <rect x="6" y="22" width="42" height="30" rx="5" fill="#4B8BFF"/>
+                <rect x="12" y="28" width="14" height="14" rx="2" fill="#FFD66B"/>
+                <rect x="29" y="32" width="12" height="10" rx="2" fill="#F2B14B"/>
+                <path d="M48 30 h14 l10 11 v11 h-24 z" fill="#2E65D6"/>
+                <polygon points="52,34 61,34 67,41 52,41" fill="#A6DBFF"/>
+                <circle cx="22" cy="56" r="8" fill="#1D2638" stroke="#DCE8FF" stroke-width="3"/>
+                <circle cx="60" cy="56" r="8" fill="#1D2638" stroke="#DCE8FF" stroke-width="3"/>
+              </svg>
+              <div class="adv-text-col">
+                <div class="adv-title" id="a0">局部供应链</div>
+                <div class="adv-en" id="ae0">Regional Supply Chain</div>
+              </div>
+            </div>
+            <div class="m02-right-col">
+              <div class="row-chevrons" id="ch0">&raquo;</div>
+              <div class="con-card" id="con0">
+                <div class="con-tape con-tape--1"></div><div class="con-tape con-tape--2"></div>
+                <div class="con-text" id="c0">难扩张</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="m02-row">
+            <div class="adv-card">
+              <div class="adv-badge">特点二</div>
+              <svg class="adv-icon" viewBox="0 0 80 80">
+                <circle cx="28" cy="24" r="10" fill="#FFE0A3"/>
+                <path d="M12 58 c0 -12 7 -19 16 -19 s16 7 16 19 z" fill="#5D8BF4"/>
+                <circle cx="54" cy="28" r="9" fill="#FFD194"/>
+                <path d="M40 58 c0 -10 6 -16 14 -16 s14 6 14 16 z" fill="#F4A261"/>
+                <circle cx="42" cy="18" r="5" fill="#FFF3B0"/>
+              </svg>
+              <div class="adv-text-col">
+                <div class="adv-title" id="a1">高端服务</div>
+                <div class="adv-en" id="ae1">High-End Services</div>
+              </div>
+            </div>
+            <div class="m02-right-col">
+              <div class="row-chevrons" id="ch1">&raquo;</div>
+              <div class="con-card" id="con1">
+                <div class="con-tape con-tape--1"></div><div class="con-tape con-tape--2"></div>
+                <div class="con-text" id="c1">难扩张</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="m02-row">
+            <div class="adv-card">
+              <div class="adv-badge">特点三</div>
+              <svg class="adv-icon" viewBox="0 0 80 80">
+                <defs>
+                  <radialGradient id="heartG" cx="35%" cy="30%" r="70%">
+                    <stop offset="0%" stop-color="#FF9EB5"/>
+                    <stop offset="50%" stop-color="#F24B6A"/>
+                    <stop offset="100%" stop-color="#A81838"/>
+                  </radialGradient>
+                </defs>
+                <path d="M40 66 C18 50 10 38 10 27 a15 15 0 0 1 30 -3 a15 15 0 0 1 30 3 c0 11 -8 23 -30 39 z" fill="url(#heartG)"/>
+                <ellipse cx="28" cy="25" rx="7" ry="4" transform="rotate(-25 28 25)" fill="#FFFFFF" opacity="0.45"/>
+              </svg>
+              <div class="adv-text-col">
+                <div class="adv-title" id="a2">区域化</div>
+                <div class="adv-en" id="ae2">Regionalization</div>
+              </div>
+            </div>
+            <div class="m02-right-col">
+              <div class="row-chevrons" id="ch2">&raquo;</div>
+              <div class="con-card" id="con2">
+                <div class="con-tape con-tape--1"></div><div class="con-tape con-tape--2"></div>
+                <div class="con-text" id="c2">难扩张</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 模式 2：M03 红果三层业务总板逐层填充 -->
+    <div class="m03-scene" id="m03Scene">
+      <div class="m03-frame">
+        <div class="m03-head">
+          <div class="m03-title" id="m3Title">国民级短剧 App</div>
+          <div class="m03-en" id="m3En">Short Drama Platform Architecture</div>
+        </div>
+        <div class="m03-slots">
+          <div class="m03-slot"><div class="m03-fill m03-fill--0" id="m3f0"><div class="m03-word" id="m3w0">剧</div><div class="m03-sub" id="m3s0">Content Supply</div></div></div>
+          <div class="m03-slot"><div class="m03-fill m03-fill--1" id="m3f1"><div class="m03-word" id="m3w1">观众</div><div class="m03-sub" id="m3s1">Audience Retention</div></div></div>
+          <div class="m03-slot"><div class="m03-fill m03-fill--2" id="m3f2"><div class="m03-word" id="m3w2">广告体系</div><div class="m03-sub" id="m3s2">Ad Monetization System</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pip-bottom">
+      <img src="../../../../稳就业工程/动效_v2/01-03_破冰开场/assets/pip_03.jpg" alt="底部居中正圆小窗" />
+    </div>
+    <div class="sub-preview" id="subPreview">它的优点是供应链、服务和区域化</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById ? root.getElementById("stage") : null) || document.getElementById("stage");
+  if (!stage) return;
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  const DURATION = 6.8;
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/
+{
+  "mode": "m02_compare",
+  "bTitle": "胖东来",
+  "bEn": "Pangdonglai Grocery Store",
+  "bSubbar": "区域性超市",
+  "a0": "局部供应链", "ae0": "Regional Supply Chain",
+  "a1": "高端服务",   "ae1": "High-End Services",
+  "a2": "区域化",     "ae2": "Regionalization",
+  "conText": "难扩张",
+  "m3Title": "国民级短剧 App",
+  "m3w0": "剧", "m3w1": "观众", "m3w2": "广告体系",
+  "accent": "#ECD870"
+}
+  /*__PARAMS_END__*/;
+  const state = Object.assign({}, DEFAULT_PARAMS, { showSafe: false, playing: true, t: 0 });
+
+  const els = {
+    m02Scene: stage.querySelector("#m02Scene"),
+    m03Scene: stage.querySelector("#m03Scene"),
+    s1Board: stage.querySelector("#s1Board"),
+    bTitle: stage.querySelector("#bTitle"),
+    bEn: stage.querySelector("#bEn"),
+    bSubbarWrap: stage.querySelector("#bSubbarWrap"),
+    bSubbar: stage.querySelector("#bSubbar"),
+    as: [0,1,2].map(i => stage.querySelector("#a" + i)),
+    aes: [0,1,2].map(i => stage.querySelector("#ae" + i)),
+    chs: [0,1,2].map(i => stage.querySelector("#ch" + i)),
+    cons: [0,1,2].map(i => stage.querySelector("#con" + i)),
+    cs: [0,1,2].map(i => stage.querySelector("#c" + i)),
+    m3Title: stage.querySelector("#m3Title"),
+    m3ws: [0,1,2].map(i => stage.querySelector("#m3w" + i)),
+    m3fs: [0,1,2].map(i => stage.querySelector("#m3f" + i)),
+    subPreview: stage.querySelector("#subPreview")
+  };
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutCubic(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 3); }
+  function easeInOutCubic(x) { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  function easeOutBack(x) { x = clamp01(x); const c1 = 1.6, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+
+  function applyConfig() {
+    stage.style.setProperty("--xl-accent", state.accent);
+    stage.classList.toggle("show-safe", !!state.showSafe);
+    const isM02 = state.mode === "m02_compare";
+    els.m02Scene.style.display = isM02 ? "block" : "none";
+    els.m03Scene.style.display = isM02 ? "none" : "block";
+
+    els.bTitle.textContent = state.bTitle;
+    els.bEn.textContent = state.bEn;
+    els.bSubbar.textContent = state.bSubbar;
+    els.as[0].textContent = state.a0; els.aes[0].textContent = state.ae0;
+    els.as[1].textContent = state.a1; els.aes[1].textContent = state.ae1;
+    els.as[2].textContent = state.a2; els.aes[2].textContent = state.ae2;
+    els.cs.forEach(c => c.textContent = state.conText);
+
+    els.m3Title.textContent = state.m3Title;
+    els.m3ws[0].textContent = state.m3w0;
+    els.m3ws[1].textContent = state.m3w1;
+    els.m3ws[2].textContent = state.m3w2;
+  }
+
+  function renderAt(tSec) {
+    const t = Math.max(0, Math.min(DURATION, tSec));
+    state.t = t;
+
+    if (state.mode === "m02_compare") {
+      // 0..2.2s 紧凑单列居中展现(572px，无右侧黑洞) -> 2.3..3.4s 平滑向右拓宽至 848px + 切 2.5D 透视斜板 -> 3.5s 三行拍出「难扩张」
+      const pTilt = easeInOutCubic((t - 2.35) / 1.05);
+      const boardW = 572 + 276 * pTilt;
+      els.s1Board.style.width = `${boardW.toFixed(1)}px`;
+      els.s1Board.style.marginLeft = `${(-boardW / 2).toFixed(1)}px`;
+
+      const ry = 10 * pTilt;
+      const rx = 2.5 * pTilt;
+      const rz = -2.2 * pTilt;
+      const sc = 0.96 + 0.04 * easeOutCubic(t / 0.5) - 0.03 * pTilt;
+      els.s1Board.style.transform = `scale(${sc.toFixed(4)}) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`;
+
+      // 定位横条随拓宽平滑撑开高度（前半段不留多余黑空隙）
+      const pSubH = easeOutCubic((t - 2.55) / 0.55);
+      els.bSubbarWrap.style.height = `${(52 * pSubH).toFixed(1)}px`;
+      els.bSubbarWrap.style.marginTop = `${(14 * pSubH).toFixed(1)}px`;
+      els.bSubbar.style.opacity = easeOutCubic((t - 2.75) / 0.30).toFixed(3);
+
+      for (let i = 0; i < 3; i++) {
+        const st = 3.55 + i * 0.14;
+        const pHit = easeOutBack((t - st) / 0.34);
+        const op = easeOutCubic((t - st) / 0.18);
+        els.chs[i].style.opacity = op.toFixed(3);
+        els.cons[i].style.opacity = op.toFixed(3);
+        els.cons[i].style.transform = `scale(${(1.28 - 0.28 * pHit).toFixed(4)})`;
+      }
+
+      if (t < 2.35) els.subPreview.textContent = "它的优点是供应链、服务和人情味";
+      else if (t < 3.55) els.subPreview.textContent = `走的就是这种${state.bSubbar}的路线`;
+      else els.subPreview.textContent = `但这些优点恰恰决定了它${state.conText}`;
+    } else {
+      // 模式 2：M03 三层灰槽依次滑入填满点亮
+      const starts = [1.0, 2.7, 4.4];
+      for (let i = 0; i < 3; i++) {
+        const p = easeOutCubic((t - starts[i]) / 0.55);
+        els.m3fs[i].style.opacity = p.toFixed(3);
+        els.m3fs[i].style.transform = `translateX(${((1 - p) * -42).toFixed(1)}px)`;
+      }
+      if (t < 1.0) els.subPreview.textContent = "一个免费平台要做成，需要什么";
+      else if (t < 2.7) els.subPreview.textContent = `首先得先有${state.m3w0}`;
+      else if (t < 4.4) els.subPreview.textContent = `然后还得有${state.m3w1}`;
+      else els.subPreview.textContent = `再有就是${state.m3w2}把流量变现`;
+    }
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) { window.addEventListener("resize", fit); fit(); }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+  if (qs.has("mode")) state.mode = qs.get("mode");
+  applyConfig();
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); } else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = (now - lastTs) / 1000; lastTs = now;
+    if (state.playing) {
+      let next = state.t + dt; if (next > DURATION) next = 0;
+      renderAt(next);
+      if (window.parent && window.parent !== window) window.parent.postMessage({ type: "timeUpdate", t: state.t, duration: DURATION }, "*");
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") { Object.assign(state, msg.params || {}); applyConfig(); renderAt(state.t); }
+    else if (msg.type === "seek") { state.playing = false; renderAt(Number(msg.t) || 0); }
+    else if (msg.type === "setPlaying") { state.playing = !!msg.playing; lastTs = performance.now(); }
+    else if (msg.type === "replay") { state.playing = true; state.t = 0; lastTs = performance.now(); renderAt(0); }
+  });
+
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-A1B", duration: DURATION };
+})();
+</script>
+</body>
+</html>

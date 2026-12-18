@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>小Lin说动效模块库 · 正式已入库工作台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0c10;
+    --panel: #12151d;
+    --border: rgba(255, 255, 255, 0.10);
+    --text: #eef2f7;
+    --muted: #8b95a7;
+    --accent: #eae682;
+  }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    overflow: hidden;
+  }
+  .app {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr) 290px;
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+  }
+
+  /* 左侧列表 */
+  .sidebar {
+    background: var(--panel); border-right: 1px solid var(--border);
+    padding: 16px 12px; display: flex; flex-direction: column; gap: 12px;
+    overflow-y: auto; min-width: 0;
+  }
+  .brand h1 { font-size: 15px; font-weight: 700; }
+  .brand p { font-size: 11.5px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+  .badge-pending {
+    display: inline-block; margin-top: 7px; padding: 3px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600;
+    background: rgba(234, 230, 130, 0.14); color: var(--accent);
+    border: 1px solid rgba(234, 230, 130, 0.35);
+  }
+  .mod-list { display: flex; flex-direction: column; gap: 8px; }
+  .mod-item {
+    text-align: left; width: 100%; cursor: pointer;
+    padding: 11px 12px; border-radius: 11px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: var(--text); transition: all 0.18s ease;
+  }
+  .mod-item:hover { background: rgba(255, 255, 255, 0.06); }
+  .mod-item.active {
+    background: rgba(234, 230, 130, 0.11);
+    border-color: rgba(234, 230, 130, 0.65);
+  }
+  .mod-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .mod-id { font-size: 12px; font-weight: 700; color: var(--accent); font-family: Menlo, monospace; }
+  .mod-tag { font-size: 10.5px; color: var(--muted); background: rgba(255,255,255,0.06); padding: 2px 6px; border-radius: 5px; }
+  .mod-name { font-size: 13px; font-weight: 600; margin-top: 5px; }
+  .mod-desc { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+
+  /* 中间画布区：严格锁定高宽不溢出，保证底部播控条永远可见 */
+  .center {
+    display: flex; flex-direction: column;
+    padding: 14px 16px; gap: 12px;
+    min-width: 0; min-height: 0; overflow: hidden;
+  }
+  .stage-box {
+    flex: 1 1 0;
+    min-width: 0; min-height: 0;
+    display: flex; align-items: center; justify-content: center; gap: 18px;
+    overflow: hidden;
+  }
+  .frame-col {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; flex: 0 0 auto; min-width: 0; min-height: 0;
+  }
+  .frame-label {
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .phone-frame {
+    position: relative;
+    border-radius: 14px; overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.58);
+    background: #000;
+    flex: none;
+  }
+  .phone-frame iframe, .phone-frame video {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%; border: 0; display: block;
+    object-fit: contain; background: #000;
+  }
+  .ref-col { display: none; }
+  .stage-box.compare-on .ref-col { display: flex; }
+
+  /* 底部播控条：永不收缩、永不被顶出视口 */
+  .controls {
+    flex: none;
+    width: 100%; max-width: 820px; margin: 0 auto;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 9px 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .btn {
+    border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06);
+    color: var(--text); border-radius: 8px; padding: 6px 11px;
+    font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .btn:hover { background: rgba(255,255,255,0.12); }
+  .btn.primary { background: var(--accent); color: #16140a; border-color: var(--accent); }
+  .btn.on { border-color: #7ee787; color: #7ee787; background: rgba(126,231,135,0.12); }
+  .btn.safe-on { border-color: #ff6b6b; color: #ff8e8e; background: rgba(255,82,82,0.12); }
+  .scrubber { flex: 1; min-width: 60px; accent-color: var(--accent); cursor: pointer; }
+  .time-lbl { font-size: 12px; font-family: Menlo, monospace; color: var(--muted); min-width: 82px; text-align: right; }
+
+  /* 右侧参数面板 */
+  .inspector {
+    background: var(--panel); border-left: 1px solid var(--border);
+    padding: 16px 12px; overflow-y: auto; min-width: 0;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .sec-title { font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 7px; }
+  .theme-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .theme-btn {
+    padding: 7px 4px; border-radius: 9px; cursor: pointer;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+    color: var(--text); font-size: 11px; font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .theme-btn.active { border-color: var(--accent); background: rgba(234,230,130,0.12); }
+  .swatches { display: flex; gap: 4px; }
+  .swatch { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.3); }
+
+  .form-group { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+  .form-group label { font-size: 11.5px; color: var(--muted); }
+  .form-group input, .form-group select {
+    width: 100%; padding: 7px 9px; border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.14); background: #0c1017;
+    color: var(--text); font-size: 12.5px; font-family: inherit;
+  }
+  .open-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; margin-top: auto; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <h1>小Lin说 · 1:1 复刻动效模块</h1>
+      <p>逐帧拆解原片光影、字体与运镜；支持实时改字改数并与原片同步对比。</p>
+      <span class="badge-pending" style="background:rgba(52,211,153,0.14);color:#6ee7b7;border-color:rgba(52,211,153,0.4);">已正式入库 · 全部 9 模块</span>
+    </div>
+    <div class="mod-list" id="modList"></div>
+  </aside>
+
+  <main class="center">
+    <div class="stage-box compare-on" id="stageBox">
+      <div class="frame-col">
+        <div class="frame-label">可改字复刻模块（HTML 实时渲染）</div>
+        <div class="phone-frame" id="frameMod">
+          <iframe id="previewFrame" src="M-B4_暗色三竖卡与机械翻牌算账.html"></iframe>
+        </div>
+      </div>
+      <div class="frame-col ref-col">
+        <div class="frame-label" id="refLabel">小Lin说原片切片对照（参考用）</div>
+        <div class="phone-frame" id="frameRef">
+          <video id="refVideo" src="../原片动效切片/M04_S3_免税_暗色三竖卡翻牌算账.mp4" autoplay loop muted playsinline controls></video>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn primary" id="btnPlay">暂停</button>
+      <button class="btn" id="btnReplay">同步重播</button>
+      <input class="scrubber" id="scrubber" type="range" min="0" max="10" step="0.02" value="0" />
+      <span class="time-lbl" id="timeLbl">0.00 / 10.00s</span>
+      <button class="btn on" id="btnCompare">原片对照</button>
+      <button class="btn" id="btnSafe">安全区</button>
+    </div>
+  </main>
+
+  <aside class="inspector">
+    <div>
+      <div class="sec-title">单集主题配色（≤3色）</div>
+      <div class="theme-row" id="themeRow"></div>
+    </div>
+    <div>
+      <div class="sec-title">模块参数（实时热更新）</div>
+      <div id="paramForm"></div>
+    </div>
+    <a class="btn open-link" id="openStandalone" href="M-B4_暗色三竖卡与机械翻牌算账.html" target="_blank">单独打开当前模块 HTML ↗</a>
+  </aside>
+</div>
+
+<script>
+const THEMES = [
+  { id: "orig", name: "原片标准色", accent: "#EAE682", accent2: "#16C784", danger: "#E14678" },
+  { id: "gold-blue", name: "暖金·科技蓝", accent: "#F4C95D", accent2: "#4D7AE8", danger: "#D63B45" },
+  { id: "amber-teal", name: "暖橙·深青", accent: "#F5B864", accent2: "#2AB7A9", danger: "#C83232" }
+];
+
+const MODULES = [
+  {
+    id: "M-B4",
+    tag: "1:1 复刻 M04",
+    name: "暗色三竖卡 + 3D 机械翻牌算账",
+    file: "M-B4_暗色三竖卡与机械翻牌算账.html",
+    refVideo: "../原片动效切片/M04_S3_免税_暗色三竖卡翻牌算账.mp4",
+    duration: 10.0,
+    desc: "欣意冠黑体三竖卡标题 + 3D 机械翻牌跳数 + 写实商品总账 + 3:4 竖卡陪伴。",
+    params: {
+      t0: "增值税", e0: "Value-Added Tax", v0: 345,
+      t1: "消费税", e1: "Consumption Tax", v1: 160,
+      t2: "关税",   e2: "Tariff",          v2: 9,
+      brandName: "LA MER",
+      row1Label: "售价", total1: 3395,
+      row2Label: "进价", total2: 900,
+      prefix: "¥"
+    },
+    fields: [
+      { key: "t0", label: "左卡名称", type: "text" },
+      { key: "v0", label: "左卡翻牌值", type: "number" },
+      { key: "t1", label: "中卡名称", type: "text" },
+      { key: "v1", label: "中卡翻牌值", type: "number" },
+      { key: "t2", label: "右卡名称", type: "text" },
+      { key: "v2", label: "右卡翻牌值", type: "number" },
+      { key: "brandName", label: "实物标牌文案", type: "text" },
+      { key: "total1", label: "底部第 1 行翻牌（售价）", type: "number" },
+      { key: "total2", label: "底部第 2 行翻牌（进价）", type: "number" }
+    ]
+  },
+  {
+    id: "M-C1",
+    tag: "1:1 复刻 M10 / S4",
+    name: "暗底原页推近扫亮 & 米白条款卡",
+    file: "M-C1_政策原文推近与0起扫高亮.html",
+    refVideo: "../原片动效切片/M10_C1_红果_原页推近与阅读条扫亮.mp4",
+    duration: 6.2,
+    desc: "默认 M10 暗黑纸纹长文全页远景推近 + 0% 起扫薄荷青亮条；可切 S4 落日条款米白纸卡。",
+    params: {
+      mode: "dark_article",
+      hl1: "黄浩南说，整个行业的从业者，都是“AI 界的骆驼祥子”",
+      hl2: "甚至连骆驼祥子都不如。祥子有自己的车，我们连自己的车都没有。",
+      stamp: "深度",
+      clauseEn: "Sunset Clause",
+      clauseTitle: "落日条款",
+      clauseBody: "结婚满 n 年后\n婚前协议失效",
+      showPip: false
+    },
+    fields: [
+      { key: "mode", label: "原片皮肤模式", type: "select", options: [["dark_article", "M10 暗底长文原页推近扫亮"], ["paper_clause", "S4 米白纸张落日条款卡"]] },
+      { key: "hl1", label: "第 1 段扫亮金句", type: "text" },
+      { key: "hl2", label: "第 2 段扫亮金句", type: "text" },
+      { key: "clauseEn", label: "条款英文副标（米白模式）", type: "text" },
+      { key: "clauseTitle", label: "条款大标题（米白模式）", type: "text" },
+      { key: "clauseBody", label: "条款正文（米白模式）", type: "text" },
+      { key: "showPip", label: "暗底右上小窗", type: "select", options: [[false, "原片无小窗"], [true, "叠加正圆小窗"]] }
+    ]
+  },
+  {
+    id: "M-A1",
+    tag: "1:1 复刻 M13 / S6",
+    name: "双肩钱权勾叉 + 胸前三联微雕卡",
+    file: "M-A1_大字金句与胸前换字.html",
+    refVideo: "../原片动效切片/M13_D2_婚前_四宫格转肩侧钱权勾叉.mp4",
+    duration: 6.0,
+    desc: "双肩特粗黑体钱✓权✗ → 无缝接胸前三张欣意冠黑体微雕玻璃词卡；可切胖东来 3D 铜金字。",
+    params: {
+      mode: "m13_combo",
+      leftChar: "钱", rightChar: "权",
+      tt0: "资产切割", te0: "Asset division",
+      tt1: "阶梯条款", te1: "Tiered Clause",
+      tt2: "控制权隔离", te2: "Separation of control",
+      metalWord: "胖东来", metalEn: "Pangdonglai Business Model"
+    },
+    fields: [
+      { key: "mode", label: "原片模式", type: "select", options: [["m13_combo", "M13 钱✓权✗ + 胸前三联微雕卡"], ["metal_3d", "S6 3D 倒角古铜金属字 + 烟雾"]] },
+      { key: "leftChar", label: "左肩巨字（✓）", type: "text" },
+      { key: "rightChar", label: "右肩巨字（✗）", type: "text" },
+      { key: "tt0", label: "三联卡 1 中文", type: "text" },
+      { key: "tt1", label: "三联卡 2 中文", type: "text" },
+      { key: "tt2", label: "三联卡 3 中文", type: "text" },
+      { key: "metalWord", label: "3D 金属大字（S6 模式）", type: "text" }
+    ]
+  },
+  {
+    id: "M-E2",
+    tag: "1:1 复刻 M07 / M12",
+    name: "前景抠像身后大图标 & 筹码转向",
+    file: "M-E2_主讲人小窗与前后景贴纸弹入.html",
+    refVideo: "../原片动效切片/M07_S6_红果_人物前景抠像身后大图标.mp4",
+    duration: 6.2,
+    desc: "M07 发丝级真人前景挡住身后巨型图标；可切 M12 白描边筹码堆叠 + 抛物线箭头转向。",
+    params: {
+      mode: "m07_behind",
+      leftTitle: "沙特方", leftSub: "SAUDI OFFER", leftNum: "$400M",
+      rightTitle: "迈阿密", rightSub: "INTER MIAMI", rightNum: "$20M+"
+    },
+    fields: [
+      { key: "mode", label: "原片模式", type: "select", options: [["m07_behind", "M07 人物前景抠像 + 身后巨型图标"], ["m12_chips", "M12 白描边钞票筹码 + 箭头转向"], ["broll_pip", "纯净 B-roll + 右上正圆小窗"]] },
+      { key: "leftTitle", label: "左方筹码名（M12）", type: "text" },
+      { key: "leftNum", label: "左方金属巨数（M12）", type: "text" },
+      { key: "rightTitle", label: "右方新选项（M12）", type: "text" },
+      { key: "rightNum", label: "右方金属数字（M12）", type: "text" }
+    ]
+  },
+  {
+    id: "M-S5",
+    tag: "1:1 复刻 M05",
+    name: "全屏二分撞色双柱连续推演",
+    file: "M-S5_二分撞色双柱连续推演.html",
+    refVideo: "../原片动效切片/M05_S5_免税_二分撞色双柱推演.mp4",
+    duration: 6.8,
+    desc: "实物先大后小沉底 → 左右分段砖块柱逐格拔高 → 差价斜线连顶，单镜撑满推演。",
+    params: {
+      brandName: "LA MER",
+      leftLabel: "官方", leftEn: "Official Price", leftVal: 3395,
+      rightLabel: "免税店", rightEn: "Duty-Free Shop Price", rightVal: 1669,
+      prefix: "¥"
+    },
+    fields: [
+      { key: "brandName", label: "居中实物标牌", type: "text" },
+      { key: "leftLabel", label: "左列标签", type: "text" },
+      { key: "leftVal", label: "左列数值", type: "number" },
+      { key: "rightLabel", label: "右列标签", type: "text" },
+      { key: "rightVal", label: "右列数值", type: "number" },
+      { key: "prefix", label: "货币前缀", type: "text" }
+    ]
+  },
+  {
+    id: "M-B1",
+    tag: "1:1 复刻 M06",
+    name: "3D 倾斜排行榜顺名次推镜",
+    file: "M-B1_3D倾斜排行榜顺名次推镜.html",
+    refVideo: "../原片动效切片/M06_B1_球星_3D倾斜排行榜推镜.mp4",
+    duration: 8.4,
+    desc: "3D 虚拟摄像机斜向推近，从 03 → 02 → 01 依次撕开问号剪影，鎏金榜首斜切爆出。",
+    params: {
+      boardTitle: "全球运动员收入榜",
+      r1Name: "C罗·罗纳尔多", r1Val: "$300M",
+      r2Name: "卡内洛·阿瓦雷斯", r2Val: "$170M",
+      r3Name: "莱昂内尔·梅西", r3Val: "$140M"
+    },
+    fields: [
+      { key: "boardTitle", label: "排行榜主标题", type: "text" },
+      { key: "r1Name", label: "第 1 名名称", type: "text" },
+      { key: "r1Val", label: "第 1 名数值", type: "text" },
+      { key: "r2Name", label: "第 2 名名称", type: "text" },
+      { key: "r2Val", label: "第 2 名数值", type: "text" },
+      { key: "r3Name", label: "第 3 名名称", type: "text" },
+      { key: "r3Val", label: "第 3 名数值", type: "text" }
+    ]
+  },
+  {
+    id: "M-A1B",
+    tag: "1:1 复刻 M02 / M03",
+    name: "核心总架构板 2.5D 对照 & 逐层填充",
+    file: "M-A1B_核心总架构板2.5D透视与逐层填充.html",
+    refVideo: "../原片动效切片/M02_S1_胖东来_总板透视三行对照.mp4",
+    duration: 6.8,
+    desc: "单列紧凑居中 → 2.5D 透视拓宽拍出酒红「难扩张」；可切红果三层业务逐层填充。",
+    params: {
+      mode: "m02_compare",
+      bTitle: "胖东来", bSubbar: "区域性超市",
+      a0: "局部供应链", a1: "高端服务", a2: "区域化", conText: "难扩张",
+      m3Title: "国民级短剧 App", m3w0: "剧", m3w1: "观众", m3w2: "广告体系"
+    },
+    fields: [
+      { key: "mode", label: "总板模式", type: "select", options: [["m02_compare", "M02 胖东来 2.5D 三行对照"], ["m03_layers", "M03 红果三层业务逐层填充"]] },
+      { key: "bTitle", label: "总板标题（M02）", type: "text" },
+      { key: "bSubbar", label: "定位横条（M02）", type: "text" },
+      { key: "a0", label: "特点一（M02）", type: "text" },
+      { key: "a1", label: "特点二（M02）", type: "text" },
+      { key: "a2", label: "特点三（M02）", type: "text" },
+      { key: "conText", label: "右侧结论卡（M02）", type: "text" },
+      { key: "m3Title", label: "业务总板标题（M03）", type: "text" },
+      { key: "m3w0", label: "第 1 层关键词（M03）", type: "text" },
+      { key: "m3w1", label: "第 2 层关键词（M03）", type: "text" },
+      { key: "m3w2", label: "第 3 层关键词（M03）", type: "text" }
+    ]
+  },
+  {
+    id: "M-A3",
+    tag: "1:1 复刻 M09",
+    name: "多维状态矩阵逐格亮徽章与换读法",
+    file: "M-A3_多维状态矩阵逐格亮徽章与换读法.html",
+    refVideo: "../原片动效切片/M09_A3_免税_状态矩阵逐格亮免.mp4",
+    duration: 7.4,
+    desc: "三行展开亮翡翠绿「免」徽章 → 横向高亮额度红条 → 3D 侧倾切纵向三列奶油黄光柱。",
+    params: {
+      c0: "增值税", c1: "消费税", c2: "关税", badgeText: "免",
+      rm0: "代购", qv0: "¥ 5,000 / 次",
+      rm1: "免税店", qv1: "¥ 8,000 / 次",
+      rm2: "离岛免税", qv2: "¥ 100,000 / 年"
+    },
+    fields: [
+      { key: "c0", label: "第 1 列名", type: "text" },
+      { key: "c1", label: "第 2 列名", type: "text" },
+      { key: "c2", label: "第 3 列名", type: "text" },
+      { key: "badgeText", label: "绿色圆章单字", type: "text" },
+      { key: "rm0", label: "第 1 行主体", type: "text" },
+      { key: "qv0", label: "第 1 行额度", type: "text" },
+      { key: "rm1", label: "第 2 行主体", type: "text" },
+      { key: "qv1", label: "第 2 行额度", type: "text" },
+      { key: "rm2", label: "第 3 行主体", type: "text" },
+      { key: "qv2", label: "第 3 行额度", type: "text" }
+    ]
+  },
+  {
+    id: "M-D1",
+    tag: "1:1 复刻 M15",
+    name: "双人彩色竖卡破框滑入 + 交替身价揭晓",
+    file: "M-D1_双人彩色竖卡与身价揭晓.html",
+    refVideo: "../原片动效切片/M15_D1_婚前_双人彩色竖卡身价揭晓.mp4",
+    duration: 8.4,
+    desc: "左右撞色人物竖卡对向滑入 → 左卡退场配圆窗「??? → 20 亿」揭晓 → 镜像推镜切左卡翻出「0.9 亿」；可切双肩背后 3D 卡片。",
+    params: {
+      mode: "reveal_compare",
+      leftName: "特拉维斯·凯尔斯", leftEn: "Travis Kelce", leftRole: "职业橄榄球运动员", leftVal: "0.9", leftColor: "#4F4B88",
+      rightName: "泰勒·斯威夫特", rightEn: "Taylor Swift", rightRole: "知名歌手", rightVal: "20", rightColor: "#A23368",
+      metricLabel: "身价", metricEn: "Net Worth", prefix: "$", unit: "亿"
+    },
+    fields: [
+      { key: "mode", label: "展示模式", type: "select", options: [["reveal_compare", "M15 双卡滑入 + 交替数值揭晓"], ["shoulder_cards", "20_D1 主讲人双肩背后 3D 双卡"]] },
+      { key: "leftName", label: "左卡名称", type: "text" },
+      { key: "leftRole", label: "左卡身份", type: "text" },
+      { key: "leftVal", label: "左卡揭晓数值", type: "text" },
+      { key: "rightName", label: "右卡名称", type: "text" },
+      { key: "rightRole", label: "右卡身份", type: "text" },
+      { key: "rightVal", label: "右卡揭晓数值", type: "text" },
+      { key: "metricLabel", label: "对比指标中文", type: "text" },
+      { key: "prefix", label: "数值前缀", type: "text" },
+      { key: "unit", label: "数值单位", type: "text" }
+    ]
+  }
+];
+
+let activeIdx = 0;
+let activeTheme = THEMES[0];
+let showSafe = false;
+let compareOn = true;
+let playing = true;
+
+const iframe = document.getElementById("previewFrame");
+const refVideo = document.getElementById("refVideo");
+const stageBox = document.getElementById("stageBox");
+const frameMod = document.getElementById("frameMod");
+const frameRef = document.getElementById("frameRef");
+const modList = document.getElementById("modList");
+const themeRow = document.getElementById("themeRow");
+const paramForm = document.getElementById("paramForm");
+const scrubber = document.getElementById("scrubber");
+const timeLbl = document.getElementById("timeLbl");
+const btnPlay = document.getElementById("btnPlay");
+const btnReplay = document.getElementById("btnReplay");
+const btnCompare = document.getElementById("btnCompare");
+const btnSafe = document.getElementById("btnSafe");
+const openStandalone = document.getElementById("openStandalone");
+
+/* 精确计算 9:16 竖屏外框尺寸，彻底杜绝双屏互相压盖或把播控栏顶出屏幕 */
+function layoutPhones() {
+  const rect = stageBox.getBoundingClientRect();
+  const availH = Math.max(220, rect.height - 28); // 扣除顶部标签高度
+  const gap = compareOn ? 18 : 0;
+  const cols = compareOn ? 2 : 1;
+  const availWPerCol = Math.max(120, (rect.width - gap) / cols);
+
+  let w = Math.min(availWPerCol, availH * (9 / 16));
+  let h = w * (16 / 9);
+  if (h > availH) {
+    h = availH;
+    w = h * (9 / 16);
+  }
+  const pxW = `${Math.floor(w)}px`;
+  const pxH = `${Math.floor(h)}px`;
+  frameMod.style.width = pxW;
+  frameMod.style.height = pxH;
+  frameRef.style.width = pxW;
+  frameRef.style.height = pxH;
+}
+new ResizeObserver(layoutPhones).observe(stageBox);
+window.addEventListener("resize", layoutPhones);
+layoutPhones();
+
+function postToFrame(payload) {
+  if (iframe.contentWindow) iframe.contentWindow.postMessage(payload, "*");
+}
+
+function pushAllParams() {
+  const m = MODULES[activeIdx];
+  if (m.id === "M-E2") {
+    const targetRef = m.params.mode === "m12_chips"
+      ? "../原片动效切片/M12_D5_球星_肩旁白描边贴纸堆叠.mp4"
+      : "../原片动效切片/M07_S6_红果_人物前景抠像身后大图标.mp4";
+    if (!refVideo.getAttribute("src").endsWith(targetRef.split("/").pop())) {
+      refVideo.src = targetRef;
+      refVideo.play().catch(()=>{});
+    }
+  } else if (m.id === "M-A1B") {
+    const targetRef = m.params.mode === "m03_layers"
+      ? "../原片动效切片/M03_S1_红果_三层业务总板填充.mp4"
+      : "../原片动效切片/M02_S1_胖东来_总板透视三行对照.mp4";
+    if (!refVideo.getAttribute("src").endsWith(targetRef.split("/").pop())) {
+      refVideo.src = targetRef;
+      refVideo.play().catch(()=>{});
+    }
+  }
+  postToFrame({
+    type: "updateParams",
+    params: Object.assign({}, m.params, {
+      accent: activeTheme.accent,
+      accent2: activeTheme.accent2,
+      danger: activeTheme.danger,
+      showSafe
+    })
+  });
+}
+
+function renderSidebar() {
+  modList.innerHTML = MODULES.map((m, i) => `
+    <button class="mod-item ${i === activeIdx ? "active" : ""}" data-i="${i}">
+      <div class="mod-head">
+        <span class="mod-id">${m.id}</span>
+        <span class="mod-tag">${m.tag}</span>
+      </div>
+      <div class="mod-name">${m.name}</div>
+      <div class="mod-desc">${m.desc}</div>
+    </button>
+  `).join("");
+  modList.querySelectorAll(".mod-item").forEach(btn => {
+    btn.addEventListener("click", () => selectModule(Number(btn.dataset.i)));
+  });
+}
+
+function renderThemes() {
+  themeRow.innerHTML = THEMES.map(th => `
+    <button class="theme-btn ${th.id === activeTheme.id ? "active" : ""}" data-id="${th.id}">
+      <div class="swatches">
+        <span class="swatch" style="background:${th.accent}"></span>
+        <span class="swatch" style="background:${th.accent2}"></span>
+      </div>
+      <span>${th.name}</span>
+    </button>
+  `).join("");
+  themeRow.querySelectorAll(".theme-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      activeTheme = THEMES.find(t => t.id === btn.dataset.id) || THEMES[0];
+      renderThemes();
+      pushAllParams();
+    });
+  });
+}
+
+function renderForm() {
+  const m = MODULES[activeIdx];
+  paramForm.innerHTML = m.fields.map(f => {
+    const val = m.params[f.key];
+    if (f.type === "select") {
+      return `
+        <div class="form-group">
+          <label>${f.label}</label>
+          <select data-key="${f.key}">
+            ${f.options.map(([v, lbl]) => `<option value="${v}" ${String(val) === String(v) ? "selected" : ""}>${lbl}</option>`).join("")}
+          </select>
+        </div>`;
+    }
+    return `
+      <div class="form-group">
+        <label>${f.label}</label>
+        <input type="${f.type}" data-key="${f.key}" value="${val ?? ""}" />
+      </div>`;
+  }).join("");
+
+  paramForm.querySelectorAll("input, select").forEach(ctrl => {
+    ctrl.addEventListener("input", () => {
+      const k = ctrl.dataset.key;
+      let v = ctrl.value;
+      if (v === "true") v = true;
+      else if (v === "false") v = false;
+      else if (ctrl.type === "number") v = Number(v) || 0;
+      m.params[k] = v;
+      pushAllParams();
+    });
+  });
+}
+
+function selectModule(idx) {
+  activeIdx = idx;
+  const m = MODULES[activeIdx];
+  scrubber.max = m.duration;
+  scrubber.value = 0;
+  timeLbl.textContent = `0.00 / ${m.duration.toFixed(2)}s`;
+  playing = true;
+  btnPlay.textContent = "暂停";
+  iframe.src = m.file;
+  refVideo.src = m.refVideo;
+  refVideo.play().catch(()=>{});
+  openStandalone.href = m.file;
+  renderSidebar();
+  renderForm();
+}
+
+iframe.addEventListener("load", () => pushAllParams());
+
+btnPlay.addEventListener("click", () => {
+  playing = !playing;
+  btnPlay.textContent = playing ? "暂停" : "播放";
+  postToFrame({ type: "setPlaying", playing });
+  if (playing) refVideo.play().catch(()=>{}); else refVideo.pause();
+});
+
+btnReplay.addEventListener("click", () => {
+  playing = true;
+  btnPlay.textContent = "暂停";
+  postToFrame({ type: "replay" });
+  refVideo.currentTime = 0;
+  refVideo.play().catch(()=>{});
+});
+
+btnCompare.addEventListener("click", () => {
+  compareOn = !compareOn;
+  btnCompare.classList.toggle("on", compareOn);
+  stageBox.classList.toggle("compare-on", compareOn);
+  layoutPhones();
+});
+
+btnSafe.addEventListener("click", () => {
+  showSafe = !showSafe;
+  btnSafe.classList.toggle("safe-on", showSafe);
+  pushAllParams();
+});
+
+scrubber.addEventListener("input", () => {
+  playing = false;
+  btnPlay.textContent = "播放";
+  const t = Number(scrubber.value);
+  const m = MODULES[activeIdx];
+  timeLbl.textContent = `${t.toFixed(2)} / ${m.duration.toFixed(2)}s`;
+  postToFrame({ type: "seek", t });
+  refVideo.pause();
+  if (Number.isFinite(refVideo.duration)) refVideo.currentTime = Math.min(t, refVideo.duration);
+});
+
+window.addEventListener("message", (e) => {
+  const msg = e.data || {};
+  if (msg.type === "timeUpdate") {
+    scrubber.max = msg.duration;
+    scrubber.value = msg.t;
+    timeLbl.textContent = `${Number(msg.t).toFixed(2)} / ${Number(msg.duration).toFixed(2)}s`;
+  }
+});
+
+renderThemes();
+const initMod = new URLSearchParams(window.location.search).get("mod");
+const initIdx = initMod ? MODULES.findIndex(m => m.id === initMod) : 0;
+selectModule(initIdx >= 0 ? initIdx : 0);
+</script>
+</body>
+</html>

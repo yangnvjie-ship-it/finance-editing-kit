@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-B1 3D 倾斜排行榜顺名次推镜（1:1 复刻 M06）</title>
+<link rel="stylesheet" href="../../皮肤基线.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #070b0a; overflow: hidden; }
+  .viewport-shell { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage {
+    width: 1080px; height: 1920px;
+    flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate;
+    transform-origin: center center;
+    background: #0B1210;
+    color: #FFFFFF;
+    font-family: var(--xl-font-sans);
+  }
+
+  /* 墨绿球场/金融暗底 + 柔和光柱 */
+  .stadium-bg {
+    position: absolute; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse at 50% 18%, rgba(44, 96, 68, 0.34), transparent 56%),
+      radial-gradient(ellipse at 50% 88%, rgba(28, 56, 44, 0.32), transparent 52%),
+      linear-gradient(180deg, #101A16 0%, #090E0D 60%, #070A09 100%);
+  }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.78);
+    pointer-events: none; z-index: 90; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* 3D 虚拟摄像机容器 */
+  .cam-3d {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    perspective: 1600px; z-index: 12;
+  }
+
+  /* 排行榜主面板（1:1 复刻 M06 暗色玻璃圆角巨板） */
+  .rank-board {
+    width: 856px;
+    padding: 40px 34px 36px;
+    border-radius: 26px;
+    background: linear-gradient(165deg, rgba(22, 27, 34, 0.94), rgba(13, 16, 22, 0.96));
+    border: 2px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 36px 80px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255,255,255,0.16);
+    transform-origin: 50% 34%;
+    will-change: transform;
+  }
+
+  .board-head {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .board-orn {
+    font-size: 14px; color: rgba(255, 243, 184, 0.56); letter-spacing: 8px; margin-bottom: 10px;
+  }
+  .board-title {
+    font: 400 66px/1.12 "XLGuanHei", var(--xl-font-sub);
+    color: var(--xl-accent, #F4F2A4);
+    letter-spacing: 4px;
+    text-shadow: 0 0 24px rgba(244, 242, 164, 0.28);
+  }
+  .board-en {
+    margin-top: 8px;
+    font: 500 18px/1.2 var(--xl-font-sans);
+    color: rgba(255, 255, 255, 0.45); letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .rows-list { display: flex; flex-direction: column; gap: 11px; }
+
+  .rank-row {
+    position: relative;
+    height: 116px;
+    border-radius: 14px;
+    padding: 0 22px 0 18px;
+    display: grid;
+    grid-template-columns: 82px 86px 214px 1fr 164px;
+    align-items: center; gap: 10px;
+    background: linear-gradient(90deg, rgba(32, 38, 48, 0.85), rgba(22, 26, 34, 0.90));
+    border: 1.5px solid rgba(255, 255, 255, 0.10);
+    overflow: hidden;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  }
+
+  /* 神秘未揭晓态（01 / 02 / 03 开头剪影 + 问号） */
+  .rank-row.is-mystery {
+    background: linear-gradient(90deg, rgba(28, 32, 38, 0.78), rgba(20, 23, 28, 0.84));
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+  .rank-row.is-mystery .r-info,
+  .rank-row.is-mystery .r-bar-fill,
+  .rank-row.is-mystery .r-val { opacity: 0; }
+  .rank-row.is-mystery .r-mystery-bar,
+  .rank-row.is-mystery .r-q { opacity: 1; }
+
+  /* 揭晓高亮态：第 3 名赤粉 / 第 2 名暖橙 / 第 1 名璀璨鎏金 */
+  .rank-row.is-lit-3 {
+    border-color: #F47A8A;
+    background: linear-gradient(90deg, rgba(164, 52, 78, 0.52), rgba(44, 24, 34, 0.92));
+    box-shadow: 0 0 26px rgba(244, 122, 138, 0.34);
+  }
+  .rank-row.is-lit-2 {
+    border-color: #F2A868;
+    background: linear-gradient(90deg, rgba(160, 96, 48, 0.52), rgba(42, 30, 22, 0.92));
+    box-shadow: 0 0 26px rgba(242, 168, 104, 0.34);
+  }
+  .rank-row.is-lit-1 {
+    border-color: #FFE97F;
+    background: linear-gradient(90deg, rgba(168, 140, 42, 0.56), rgba(46, 40, 18, 0.94));
+    box-shadow: 0 0 36px rgba(255, 233, 127, 0.45);
+  }
+
+  .r-num {
+    font: 700 62px/1 var(--xl-font-num);
+    color: transparent;
+    -webkit-text-stroke: 2px rgba(255, 255, 255, 0.35);
+    letter-spacing: 1px;
+  }
+  .rank-row.is-lit-1 .r-num { color: #FFE97F; -webkit-text-stroke: 0; }
+  .rank-row.is-lit-2 .r-num { color: #F2A868; -webkit-text-stroke: 0; }
+  .rank-row.is-lit-3 .r-num { color: #F47A8A; -webkit-text-stroke: 0; }
+
+  .r-avatar {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: linear-gradient(145deg, #323A48, #1C212A);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    display: flex; align-items: center; justify-content: center;
+    font: 700 28px/1 var(--xl-font-sans); color: rgba(255,255,255,0.85);
+    overflow: hidden;
+  }
+  .rank-row.is-mystery .r-avatar { background: #262A32; color: rgba(255,255,255,0.22); }
+
+  .r-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .r-cat { font: 500 16px/1.1 var(--xl-font-sans); color: rgba(255,255,255,0.52); }
+  .r-name {
+    font: 700 26px/1.18 var(--xl-font-sans); color: #F4F7FC;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .r-en { font: 500 14px/1.1 var(--xl-font-sans); color: rgba(255,255,255,0.42); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .r-bar-track {
+    position: relative; height: 34px;
+    display: flex; align-items: center;
+  }
+  .r-bar-fill {
+    height: 30px; border-radius: 5px;
+    background: linear-gradient(90deg, #4FD1B8 0%, #6A76E8 62%, #8A5CE6 100%);
+    box-shadow: 0 0 14px rgba(106, 118, 232, 0.35);
+    transform-origin: left center;
+  }
+  .rank-row.is-lit-1 .r-bar-fill {
+    background: linear-gradient(90deg, #FFE878 0%, #8972F0 72%, #6C5CE7 100%);
+    box-shadow: 0 0 20px rgba(255, 232, 120, 0.48);
+  }
+
+  .r-mystery-bar {
+    position: absolute; left: 200px; right: 110px; height: 34px; border-radius: 7px;
+    background: rgba(255, 255, 255, 0.06);
+    opacity: 0; pointer-events: none;
+  }
+  .r-q {
+    position: absolute; right: 34px;
+    font: 700 54px/1 var(--xl-font-num); color: rgba(255, 255, 255, 0.32);
+    opacity: 0; pointer-events: none;
+  }
+
+  .r-val {
+    text-align: right;
+    font: 700 44px/1 var(--xl-font-num);
+    color: #DCE3F0; letter-spacing: 1px;
+    white-space: nowrap;
+  }
+  .rank-row.is-lit-1 .r-val { color: #FFF3A8; font-size: 56px; text-shadow: 0 0 20px rgba(255,233,127,0.55); }
+  .rank-row.is-lit-2 .r-val { color: #FFD1A4; font-size: 50px; }
+  .rank-row.is-lit-3 .r-val { color: #FFB4BF; font-size: 50px; }
+
+  .stage.is-chatcut .sub-preview { display: none; }
+  .sub-preview {
+    position: absolute; left: 50%; top: 1432px; transform: translateX(-50%);
+    max-width: 840px; white-space: nowrap; text-align: center;
+    font: 400 54px/1.18 "XLGuanHei", var(--xl-font-sub); color: #FFFFFF;
+    letter-spacing: 1px;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.88), 0 2px 18px rgba(0,0,0,0.62);
+    z-index: 40;
+  }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="stadium-bg"></div>
+    <div class="safe-guide"></div>
+
+    <div class="cam-3d">
+      <div class="rank-board" id="rankBoard">
+        <div class="board-head">
+          <div class="board-orn">─── ✦ ───</div>
+          <div class="board-title" id="boardTitle">全球运动员收入榜</div>
+          <div class="board-en" id="boardEn">WORLD'S HIGHEST-PAID ATHLETES · 2026</div>
+        </div>
+        <div class="rows-list" id="rowsList"></div>
+      </div>
+    </div>
+
+    <div class="sub-preview" id="subPreview">先看今年这份全球收入排行榜</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById ? root.getElementById("stage") : null) || document.getElementById("stage");
+  if (!stage) return;
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  const DURATION = 8.4;
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/
+{
+  "boardTitle": "全球运动员收入榜",
+  "boardEn": "WORLD'S HIGHEST-PAID ATHLETES · 2026",
+  "r1Cat": "足球", "r1Name": "C罗·罗纳尔多", "r1En": "Cristiano Ronaldo", "r1Val": "$300M", "r1Pct": 98,
+  "r2Cat": "拳击", "r2Name": "卡内洛·阿瓦雷斯", "r2En": "Canelo Alvarez", "r2Val": "$170M", "r2Pct": 62,
+  "r3Cat": "足球", "r3Name": "莱昂内尔·梅西",         "r3En": "Lionel Messi",      "r3Val": "$140M", "r3Pct": 52,
+  "r4Name": "勒布朗·詹姆斯", "r4Val": "$137.8M", "r4Pct": 49,
+  "r5Name": "大谷翔平",       "r5Val": "$127.6M", "r5Pct": 45,
+  "r6Name": "斯蒂芬·库里",   "r6Val": "$124.7M", "r6Pct": 43,
+  "r7Name": "胡安·索托",     "r7Val": "$107M",   "r7Pct": 37,
+  "accent": "#F4F2A4"
+}
+  /*__PARAMS_END__*/;
+  const state = Object.assign({}, DEFAULT_PARAMS, { showSafe: false, playing: true, t: 0 });
+
+  const els = {
+    rankBoard: stage.querySelector("#rankBoard"),
+    boardTitle: stage.querySelector("#boardTitle"),
+    boardEn: stage.querySelector("#boardEn"),
+    rowsList: stage.querySelector("#rowsList"),
+    subPreview: stage.querySelector("#subPreview")
+  };
+
+  let rowEls = [];
+  let barEls = [];
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutCubic(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 3); }
+  function easeInOutCubic(x) { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+  function lerp(a, b, p) { return a + (b - a) * p; }
+
+  function buildRows() {
+    const items = [
+      { n: "01", cat: state.r1Cat, name: state.r1Name, en: state.r1En, val: state.r1Val, pct: state.r1Pct, col: "#E8C65A" },
+      { n: "02", cat: state.r2Cat, name: state.r2Name, en: state.r2En, val: state.r2Val, pct: state.r2Pct, col: "#E59858" },
+      { n: "03", cat: state.r3Cat, name: state.r3Name, en: state.r3En, val: state.r3Val, pct: state.r3Pct, col: "#E66A80" },
+      { n: "04", cat: "篮球", name: state.r4Name, en: "LeBron James",  val: state.r4Val, pct: state.r4Pct, col: "#6A76E8" },
+      { n: "05", cat: "棒球", name: state.r5Name, en: "Shohei Ohtani", val: state.r5Val, pct: state.r5Pct, col: "#5DA4E8" },
+      { n: "06", cat: "篮球", name: state.r6Name, en: "Stephen Curry", val: state.r6Val, pct: state.r6Pct, col: "#5DA4E8" },
+      { n: "07", cat: "棒球", name: state.r7Name, en: "Juan Soto",     val: state.r7Val, pct: state.r7Pct, col: "#4FD1B8" }
+    ];
+    els.rowsList.innerHTML = items.map((it, i) => `
+      <div class="rank-row ${i < 3 ? "is-mystery" : ""}" data-idx="${i}">
+        <div class="r-num">${it.n}</div>
+        <div class="r-avatar" style="border-color:${it.col}88;">${i < 3 ? it.name.slice(0, 1) : it.n}</div>
+        <div class="r-info">
+          <div class="r-cat">${it.cat}</div>
+          <div class="r-name">${it.name}</div>
+          <div class="r-en">${it.en}</div>
+        </div>
+        <div class="r-bar-track">
+          <div class="r-bar-fill" style="width:${it.pct}%;"></div>
+        </div>
+        <div class="r-val">${it.val}</div>
+        <div class="r-mystery-bar"></div>
+        <div class="r-q">?</div>
+      </div>
+    `).join("");
+    rowEls = Array.from(els.rowsList.children);
+    barEls = rowEls.map(r => r.querySelector(".r-bar-fill"));
+  }
+
+  function applyConfig() {
+    stage.style.setProperty("--xl-accent", state.accent === "#EAE682" ? "#F4F2A4" : state.accent);
+    stage.classList.toggle("show-safe", !!state.showSafe);
+    els.boardTitle.textContent = state.boardTitle;
+    els.boardEn.textContent = state.boardEn;
+    buildRows();
+  }
+
+  /* 分段关键帧摄像机插值（1:1 复刻 M06 3D 斜倾顺名次推镜！） */
+  const CAM_KEYS = [
+    { t: 0.0, s: 0.94, tx: 0,    ty: 0,   ry: -7,  rx: 4,  rz: -1.5 },
+    { t: 1.0, s: 0.96, tx: 0,    ty: 0,   ry: -6,  rx: 3,  rz: -1.2 },
+    // 推近第 3 名左侧看人 -> 扫向右看 $140M
+    { t: 1.7, s: 1.48, tx: 165,  ty: -20, ry: 6,   rx: 2,  rz: -2.0 },
+    { t: 2.6, s: 1.48, tx: -175, ty: -20, ry: -6,  rx: 2,  rz: -1.5 },
+    // 推近第 2 名左侧看人 -> 扫向右看 $170M
+    { t: 3.4, s: 1.54, tx: 170,  ty: 130, ry: 7,   rx: 3,  rz: -4.5 },
+    { t: 4.7, s: 1.54, tx: -180, ty: 130, ry: -7,  rx: 3,  rz: -4.0 },
+    // 电影斜倾高潮推镜第 1 名 -> 右移爆出 $300M
+    { t: 5.7, s: 1.62, tx: 175,  ty: 280, ry: 8,   rx: 4,  rz: -9.5 },
+    { t: 7.0, s: 1.62, tx: -195, ty: 265, ry: -8,  rx: 4,  rz: -9.5 },
+    { t: 8.4, s: 1.56, tx: -185, ty: 255, ry: -7,  rx: 3,  rz: -8.5 }
+  ];
+
+  function evalCam(t) {
+    for (let i = 0; i < CAM_KEYS.length - 1; i++) {
+      const a = CAM_KEYS[i], b = CAM_KEYS[i + 1];
+      if (t >= a.t && t <= b.t) {
+        const p = easeInOutCubic((t - a.t) / (b.t - a.t));
+        return {
+          s: lerp(a.s, b.s, p), tx: lerp(a.tx, b.tx, p), ty: lerp(a.ty, b.ty, p),
+          ry: lerp(a.ry, b.ry, p), rx: lerp(a.rx, b.rx, p), rz: lerp(a.rz, b.rz, p)
+        };
+      }
+    }
+    return CAM_KEYS[CAM_KEYS.length - 1];
+  }
+
+  function renderAt(tSec) {
+    const t = Math.max(0, Math.min(DURATION, tSec));
+    state.t = t;
+
+    const c = evalCam(t);
+    els.rankBoard.style.transform =
+      `translate(${c.tx.toFixed(1)}px, ${c.ty.toFixed(1)}px) scale(${c.s.toFixed(4)}) rotateY(${c.ry.toFixed(2)}deg) rotateX(${c.rx.toFixed(2)}deg) rotateZ(${c.rz.toFixed(2)}deg)`;
+
+    // 顺名次揭晓状态：第 3 名(1.4s) -> 第 2 名(3.2s) -> 第 1 名(5.4s)
+    const rev3 = t >= 1.40;
+    const rev2 = t >= 3.20;
+    const rev1 = t >= 5.40;
+
+    rowEls[2].classList.toggle("is-mystery", !rev3);
+    rowEls[2].classList.toggle("is-lit-3", rev3);
+    barEls[2].style.transform = `scaleX(${easeOutCubic((t - 1.75) / 0.75).toFixed(3)})`;
+
+    rowEls[1].classList.toggle("is-mystery", !rev2);
+    rowEls[1].classList.toggle("is-lit-2", rev2);
+    barEls[1].style.transform = `scaleX(${easeOutCubic((t - 3.65) / 0.75).toFixed(3)})`;
+
+    rowEls[0].classList.toggle("is-mystery", !rev1);
+    rowEls[0].classList.toggle("is-lit-1", rev1);
+    barEls[0].style.transform = `scaleX(${easeOutCubic((t - 5.95) / 0.85).toFixed(3)})`;
+
+    if (t < 1.4) els.subPreview.textContent = "先看今年这份全球收入排行榜";
+    else if (t < 3.2) els.subPreview.textContent = `第三名 ${state.r3Name}，${state.r3Val}`;
+    else if (t < 5.4) els.subPreview.textContent = `第二名 ${state.r2Name}，${state.r2Val}`;
+    else els.subPreview.textContent = `第一名毫无悬念，高达 ${state.r1Val}`;
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) { window.addEventListener("resize", fit); fit(); }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+  applyConfig();
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); } else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = (now - lastTs) / 1000; lastTs = now;
+    if (state.playing) {
+      let next = state.t + dt; if (next > DURATION) next = 0;
+      renderAt(next);
+      if (window.parent && window.parent !== window) window.parent.postMessage({ type: "timeUpdate", t: state.t, duration: DURATION }, "*");
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") { Object.assign(state, msg.params || {}); applyConfig(); renderAt(state.t); }
+    else if (msg.type === "seek") { state.playing = false; renderAt(Number(msg.t) || 0); }
+    else if (msg.type === "setPlaying") { state.playing = !!msg.playing; lastTs = performance.now(); }
+    else if (msg.type === "replay") { state.playing = true; state.t = 0; lastTs = performance.now(); renderAt(0); }
+  });
+
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-B1", duration: DURATION };
+})();
+</script>
+</body>
+</html>

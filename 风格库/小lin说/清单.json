@@ -1,0 +1,255 @@
+{
+  "style": "小lin说",
+  "version": "3.0",
+  "updatedAt": "2026-12-17",
+  "spec": "风格规范.md",
+  "baseCss": "皮肤基线.css",
+  "fontRegistry": "字体/字体表.css",
+  "motionManifest": "动效库/动效清单.json",
+  "motionWorkbench": "动效库/模块/index.html",
+  "motionGenerator": "动效库/render_module.py",
+  "approvedModulesCount": 23,
+  "referenceBoundary": {
+    "rule": "原片参考帧与原片动效切片仅用于内部视觉与节奏对标（质感、材质、光影、字效、运镜、缓动与音效落点），严禁直接剪入或贴入成片与静帧；全画幅无黑边、安全区 x=108–972 / y=231–1536、统一正圆/竖卡小窗与欣意冠黑体纯白字幕一律按 AGENTS.md 执行。"
+  },
+  "autoSavePolicy": {
+    "trigger": "仅在用户明确确认通过某镜静帧、动效、原片参考帧或原片动效切片后正式入库；未确认草稿与待审切片统一先存 _待确认* 目录",
+    "sanitization": "自家项目沉淀模板时自动剔除单集专属文案、敏感信息及受版权/肖像限制的素材，转为 CSS 变量与参数槽位"
+  },
+  "approvedReferenceFramesDir": "原片参考帧",
+  "approvedReferenceFramesCount": 48,
+  "skins": [
+    {
+      "id": "S1",
+      "name": "暖金泛光重点结构卡 / 核心总板",
+      "classes": [
+        ".xl-s1-board",
+        ".xl-s1-title",
+        ".xl-s1-en",
+        ".xl-s1-slot",
+        ".xl-s1-badge"
+      ],
+      "projectBenchmarkFrames": [
+        "../../稳就业工程/逐镜关键帧_v2.8/40_03_02-04.443.jpg"
+      ],
+      "originalReferenceFrames": [
+        "原片参考帧/02_S1_A1_胖东来_2.5D透视对照总板.jpg"
+      ],
+      "requiredAssets": [
+        "压暗实拍场景融底",
+        "写实拟物贴纸或实拍右融底图"
+      ],
+      "version": "1.2",
+      "status": "已入库"
+    },
+    {
+      "id": "S2",
+      "name": "黑金微雕花数字对比双卡",
+      "classes": [
+        ".xl-s2-pair",
+        ".xl-s2-card",
+        ".xl-s2-metric",
+        ".xl-s2-note"
+      ],
+      "projectBenchmarkFrames": [],
+      "originalReferenceFrames": [],
+      "requiredAssets": [
+        "口播真人实拍底（双卡直叠胸前，露肩颈）"
+      ],
+      "version": "1.0",
+      "status": "待补原片参考帧"
+    },
+    {
+      "id": "S3",
+      "name": "极简暗色磨砂细框竖卡 / 流程卡",
+      "classes": [
+        ".xl-s3-grid",
+        ".xl-s3-card"
+      ],
+      "projectBenchmarkFrames": [],
+      "originalReferenceFrames": [
+        "原片参考帧/05_S3_B4_免税_暗色三竖卡算账.jpg",
+        "原片参考帧/06_S3_红果_暗底流程环节卡.jpg"
+      ],
+      "requiredAssets": [
+        "精致白色线性图标",
+        "实拍/实物图或翻牌数字框"
+      ],
+      "version": "1.2",
+      "status": "已入库"
+    },
+    {
+      "id": "S4",
+      "name": "浅米白编辑纸张卡",
+      "classes": [
+        ".xl-s4-paper",
+        ".xl-s4-headline",
+        ".xl-hl",
+        ".xl-s4-sheet"
+      ],
+      "projectBenchmarkFrames": [
+        "../../稳就业工程/开场审阅_v2.9/B03.jpg",
+        "../../稳就业工程/逐镜关键帧_v2.8/04_03_00-09.700.jpg"
+      ],
+      "originalReferenceFrames": [],
+      "requiredAssets": [
+        "纯白棚拍正片叠底贴纸、低透明实拍融底，或官方真实原页"
+      ],
+      "version": "1.2",
+      "status": "已入库"
+    },
+    {
+      "id": "S5",
+      "name": "全屏二分撞色数据柱 / 3D 排行",
+      "classes": [
+        ".xl-s5-split"
+      ],
+      "projectBenchmarkFrames": [],
+      "originalReferenceFrames": [
+        "原片参考帧/09_S5_B1_免税_全屏二分撞色双柱.jpg",
+        "原片参考帧/10_B1_红果_高柱对照与圆窗.jpg",
+        "原片参考帧/11_B1_球星_3D倾斜排行榜.jpg"
+      ],
+      "requiredAssets": [
+        "去背实物图或品牌图标参照",
+        "大号窄体几何数字"
+      ],
+      "version": "1.2",
+      "status": "已入库"
+    },
+    {
+      "id": "S6",
+      "name": "无外框 3D 立体字 / 身后大图标 / 物理隐喻",
+      "classes": [
+        ".xl-metal-word",
+        ".xl-gold-word",
+        ".xl-gold-beam"
+      ],
+      "projectBenchmarkFrames": [
+        "../../稳就业工程/逐镜关键帧_v2.8/12_03_00-36.050.jpg"
+      ],
+      "originalReferenceFrames": [
+        "原片参考帧/12_S6_胖东来_开场金属大字.jpg",
+        "原片参考帧/13_S6_红果_人物身后大图标.jpg",
+        "原片参考帧/14_S6_球星_分支重击揭晓.jpg"
+      ],
+      "requiredAssets": [
+        "口播真人实拍底（无笨重黑灰框，后景大字挂反向人像遮罩）"
+      ],
+      "version": "1.2",
+      "status": "已入库"
+    },
+    {
+      "id": "S7",
+      "name": "警示红书法实拍三连卡",
+      "classes": [
+        ".xl-s7-trio",
+        ".xl-s7-card",
+        ".xl-s7-card__photo"
+      ],
+      "projectBenchmarkFrames": [],
+      "originalReferenceFrames": [],
+      "requiredAssets": [
+        "3 张具象实拍图（下半区渐隐融底）"
+      ],
+      "version": "1.0",
+      "status": "待补原片参考帧"
+    },
+    {
+      "id": "S8",
+      "name": "电影感黑白海报封页",
+      "classes": [
+        ".xl-s8-poster",
+        ".xl-s8-poster__bg",
+        ".xl-metal-word"
+      ],
+      "projectBenchmarkFrames": [],
+      "originalReferenceFrames": [],
+      "requiredAssets": [
+        "高反差黑白实拍底图",
+        "底部去背隐喻大贴纸"
+      ],
+      "version": "1.0",
+      "status": "待补原片参考帧"
+    },
+    {
+      "id": "S9",
+      "name": "口播胸前磨砂人物/机构横卡",
+      "classes": [
+        ".xl-s9-banner"
+      ],
+      "projectBenchmarkFrames": [],
+      "originalReferenceFrames": [],
+      "requiredAssets": [
+        "去背人物/主体图或清晰徽章"
+      ],
+      "version": "1.0",
+      "status": "待补原片参考帧"
+    }
+  ],
+  "components": [
+    {
+      "id": "A3-A4",
+      "name": "多维状态矩阵表 / 环绕生态气泡",
+      "originalReferenceFrames": [
+        "原片参考帧/15_A3_免税_多维状态矩阵表.jpg",
+        "原片参考帧/16_A4_免税_环绕生态气泡.jpg"
+      ]
+    },
+    {
+      "id": "C1-C3",
+      "name": "政策/报道原页扫亮 · 暗底出处摘录 · 竖卡手机放大镜",
+      "originalReferenceFrames": [
+        "原片参考帧/17_C1_红果_原页推近扫亮.jpg",
+        "原片参考帧/18_C2_球星_暗底出处摘录卡.jpg",
+        "原片参考帧/19_C3_免税_竖卡分屏手机放大镜.jpg"
+      ]
+    },
+    {
+      "id": "D1-D5",
+      "name": "肩侧人物竖卡 · 钱权对立勾叉 · 四宫格判定 · 胸前圆章/三联词卡 · 白描边贴纸",
+      "originalReferenceFrames": [
+        "原片参考帧/20_D1_婚前_双人彩色对比竖卡.jpg",
+        "原片参考帧/22_D2_胖东来_口播胸前四圆章.jpg",
+        "原片参考帧/24_D5_球星_肩旁去背白描边贴纸.jpg",
+        "原片参考帧/25_D2_婚前_四宫格判定勾叉.jpg",
+        "原片参考帧/26_D4_婚前_胸前三联关键词卡.jpg"
+      ]
+    }
+  ],
+  "approvedClipsCount": 27,
+  "visualCategories": [
+    {
+      "id": "开场章节",
+      "label": "1. 开头与章节翻篇"
+    },
+    {
+      "id": "口播叠加",
+      "label": "2. 口播轻叠加"
+    },
+    {
+      "id": "逻辑图解",
+      "label": "3. 逻辑与关系图解"
+    },
+    {
+      "id": "数据算账",
+      "label": "4. 数据与算账"
+    },
+    {
+      "id": "新闻文件",
+      "label": "5. 新闻、文件与界面"
+    },
+    {
+      "id": "人物地图",
+      "label": "6. 人物、品牌与地图"
+    },
+    {
+      "id": "小窗构图",
+      "label": "7. 小窗与版面构图"
+    },
+    {
+      "id": "灵感池",
+      "label": "8. 灵感池（高级感）"
+    }
+  ]
+}

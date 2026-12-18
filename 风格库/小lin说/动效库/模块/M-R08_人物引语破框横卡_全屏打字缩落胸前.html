@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-R08 人物引语破框横卡（全屏打字 → 缩放落胸前）（待确认骨架）</title>
+<link rel="stylesheet" href="../../字体/字体表.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #090b10; overflow: hidden; }
+  .viewport-shell { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage {
+    width: 1080px; height: 1920px; flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate; transform-origin: center center;
+    background: #10141c;
+    font-family: var(--xl-font-sans, "PingFang SC", sans-serif);
+  }
+  .stage.is-chatcut { background: transparent; }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.72);
+    pointer-events: none; z-index: 95; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* 阶段二露出主讲人底景（独立预览用柔焦浅灰底；ChatCut 自动透明直叠 V1 口播） */
+  .preview-studio-bg {
+    position: absolute; inset: 0; z-index: 1;
+    background: radial-gradient(ellipse 68% 44% at 50% 62%, rgba(235,238,244,0.92) 0%, rgba(190,196,206,0.86) 50%, rgba(122,128,140,0.96) 100%);
+    opacity: 0; will-change: opacity;
+  }
+  .studio-shelf {
+    position: absolute; inset: 0; opacity: 0.4;
+    background: linear-gradient(90deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.42) 32%, rgba(28,32,42,0.42) 32.5%, rgba(28,32,42,0.42) 67.5%, rgba(255,255,255,0.42) 68%, rgba(255,255,255,0.42) 100%);
+    filter: blur(18px);
+  }
+  .preview-alpha-pill {
+    position: absolute; left: 50%; top: 262px; transform: translateX(-50%); z-index: 5;
+    padding: 8px 20px; border-radius: 99px;
+    background: rgba(20, 24, 34, 0.44); border: 1px solid rgba(255,255,255,0.28);
+    color: rgba(255,255,255,0.88); font: 500 20px/1 var(--xl-font-sans); white-space: nowrap;
+    opacity: 0;
+  }
+  .stage.is-chatcut .preview-studio-bg,
+  .stage.is-chatcut .preview-alpha-pill,
+  .stage.is-chatcut .sub-preview { display: none !important; }
+
+  /* 阶段一暗黑全屏衬底（阶段二淡出退场，露出后方口播） */
+  .full-dark-bg {
+    position: absolute; inset: 0; z-index: 3;
+    background: radial-gradient(ellipse 80% 55% at 32% 48%, #212b42 0%, #11151d 54%, #080a0e 100%);
+    will-change: opacity;
+  }
+
+  /* 人物引语横卡主体（可从全屏居中大尺幅平滑缩落至胸腹区 864px 宽） */
+  .quote-card-shell {
+    position: absolute;
+    left: 50%;
+    top: 980px;
+    width: 864px;
+    height: 368px;
+    margin-left: -432px;
+    z-index: 20;
+    transform-origin: center center;
+    will-change: transform, opacity;
+  }
+
+  .quote-panel {
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+    background: linear-gradient(96deg, #1F2D54 0%, #151B28 38%, #101216 68%, #0E1014 100%);
+    border: 1.5px solid rgba(226, 232, 240, 0.28);
+    box-shadow:
+      0 26px 56px rgba(0, 0, 0, 0.56),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    overflow: hidden;
+  }
+  /* 左侧深靛蓝微光（专门托出深色西装边缘，不糊成一团黑） */
+  .quote-panel::before {
+    content: "";
+    position: absolute; left: -60px; top: -40px; width: 420px; height: 420px;
+    background: radial-gradient(circle, rgba(56, 98, 198, 0.42) 0%, rgba(30, 52, 118, 0.14) 55%, transparent 74%);
+    pointer-events: none;
+  }
+
+  /* 人物半身破顶框抠像槽（支持传真实抠图 imgUrl，底边齐平卡底、头肩向上破出顶边！） */
+  .person-break {
+    position: absolute;
+    left: 16px;
+    bottom: 0;
+    width: 396px;
+    height: 520px;
+    z-index: 25;
+    pointer-events: none;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    will-change: transform, opacity;
+  }
+  .person-break img {
+    max-width: 100%; max-height: 100%; object-fit: contain; display: block;
+    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
+  }
+
+  /* 右上角极简灰白右引号 */
+  .quote-mark {
+    position: absolute;
+    right: 32px;
+    top: 20px;
+    z-index: 24;
+    font: 700 104px/0.85 Georgia, "Times New Roman", serif;
+    color: rgba(215, 222, 234, 0.56);
+    user-select: none;
+    will-change: opacity, transform;
+  }
+
+  /* 右侧逐字浮现原话区（绕开人物右肩阶梯留白） */
+  .quote-text-wrap {
+    position: absolute;
+    left: 404px;
+    right: 38px;
+    top: 94px;
+    z-index: 24;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-family: var(--xl-font-sub, "XLGuanHei", sans-serif);
+    font-size: 38px;
+    line-height: 1.32;
+    color: #F4F7FC;
+    letter-spacing: 0.8px;
+  }
+  .q-line { white-space: pre-wrap; min-height: 50px; }
+  .q-line.indent-1 { padding-left: 34px; }
+  .q-line.indent-2 { padding-left: 66px; }
+  .q-line.indent-3 { padding-left: 66px; }
+  .q-caret {
+    display: inline-block; width: 3px; height: 34px;
+    background: #60a5fa; vertical-align: -4px; margin-left: 4px;
+  }
+
+  .sub-preview {
+    position: absolute;
+    left: 108px; right: 108px; top: 1384px;
+    z-index: 40; text-align: center;
+    font: 400 54px/1.25 var(--xl-font-sub, "XLGuanHei", sans-serif);
+    color: #FFFFFF;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.68), 0 1px 3px rgba(0,0,0,0.92);
+    pointer-events: none; letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="safe-guide"></div>
+    <div class="preview-studio-bg" id="studioBg"><div class="studio-shelf"></div></div>
+    <div class="preview-alpha-pill" id="alphaPill">阶段二自动缩落胸前 · ChatCut 导入透明叠口播</div>
+    <div class="full-dark-bg" id="fullDarkBg"></div>
+
+    <!-- 人物引语横卡（两段式：全屏逐字原话 → 平滑缩落至胸前） -->
+    <div class="quote-card-shell" id="cardShell">
+      <div class="quote-panel" id="quotePanel"></div>
+      <div class="person-break" id="personBreak"></div>
+      <div class="quote-mark" id="quoteMark">”</div>
+      <div class="quote-text-wrap" id="quoteTextWrap">
+        <div class="q-line" id="ql0"></div>
+        <div class="q-line indent-1" id="ql1"></div>
+        <div class="q-line indent-2" id="ql2"></div>
+        <div class="q-line indent-3" id="ql3"></div>
+      </div>
+    </div>
+
+    <div class="sub-preview" id="subPreview"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById && root.getElementById("stage")) ||
+    (root.querySelector && root.querySelector("#stage")) ||
+    document.getElementById("stage");
+  if (!stage) return;
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/{
+    "duration": 5.8,
+    "mode": "full_to_chest",
+    "personImgUrl": "",
+    "personLabel": "演讲人物抠图槽",
+    "lines": [
+      "是因为AI和智能体，",
+      "需求远超预期，",
+      "还得几个月才能",
+      "缓过来。"
+    ],
+    "tTypeStart": 0.25,
+    "tTypeDur": 2.95,
+    "tShrinkStart": 3.55,
+    "tShrinkDur": 0.45,
+    "sub1": "是因为 AI 和智能体",
+    "sub2": "需求远超预期，还得几个月缓过来",
+    "sub3": "你看，把一向擅长供应链的高管都逼急了",
+    "sfxCues": [
+      { "t": 0.25, "cat": "纸张书写", "action": "暗底原话引语逐字打字浮现", "sfxId": "" },
+      { "t": 3.55, "cat": "滑入转场", "action": "整块人物引语平滑缩落至胸前横卡", "sfxId": "" }
+    ]
+  }/*__PARAMS_END__*/;
+
+  const state = Object.assign({}, DEFAULT_PARAMS, { showSafe: false, playing: true, t: 0 });
+  const els = {
+    studioBg: stage.querySelector("#studioBg"),
+    alphaPill: stage.querySelector("#alphaPill"),
+    fullDarkBg: stage.querySelector("#fullDarkBg"),
+    cardShell: stage.querySelector("#cardShell"),
+    quotePanel: stage.querySelector("#quotePanel"),
+    personBreak: stage.querySelector("#personBreak"),
+    quoteMark: stage.querySelector("#quoteMark"),
+    qLines: [0,1,2,3].map(i => stage.querySelector("#ql" + i)),
+    sub: stage.querySelector("#subPreview")
+  };
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutCubic(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 3); }
+  function easeInOutCubic(x) { x = clamp01(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+
+  function renderPersonSlot() {
+    if (state.personImgUrl) {
+      els.personBreak.innerHTML = `<img src="${state.personImgUrl}" alt="" />`;
+      return;
+    }
+    // 极简高级银灰半身抠像剪影槽（明确示范“头肩冲出顶边、底边齐平卡底”的破框结构，传入 personImgUrl 即替换为真实抠图）
+    els.personBreak.innerHTML = `
+      <svg viewBox="0 0 380 500" style="width:100%;height:100%;display:block;filter:drop-shadow(0 14px 28px rgba(0,0,0,0.55));">
+        <defs>
+          <linearGradient id="bustRim" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#cbd5e1"/><stop offset="48%" stop-color="#64748b"/><stop offset="100%" stop-color="#1e293b"/>
+          </linearGradient>
+          <linearGradient id="bustFill" x1="0.2" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stop-color="#475569"/><stop offset="45%" stop-color="#28354a"/><stop offset="100%" stop-color="#111827"/>
+          </linearGradient>
+        </defs>
+        <circle cx="184" cy="116" r="68" fill="url(#bustFill)" stroke="url(#bustRim)" stroke-width="3"/>
+        <path d="M36 500 L54 274 C66 218, 126 198, 184 198 C242 198, 302 218, 314 274 L334 500 Z" fill="url(#bustFill)" stroke="url(#bustRim)" stroke-width="3"/>
+        <polygon points="154,198 214,198 184,306" fill="rgba(226,232,240,0.16)"/>
+        <rect x="96" y="424" width="176" height="36" rx="18" fill="rgba(15,23,42,0.72)" stroke="rgba(148,163,184,0.45)" stroke-width="1.5"/>
+        <text x="184" y="448" text-anchor="middle" font-family="PingFang SC,sans-serif" font-size="16" font-weight="600" fill="#cbd5e1">人物破框抠像槽</text>
+      </svg>`;
+  }
+
+  function applyConfig() {
+    stage.classList.toggle("show-safe", !!state.showSafe);
+    renderPersonSlot();
+  }
+
+  function renderAt(tSec) {
+    const dur = Number(state.duration) || 5.8;
+    const t = Math.max(0, Math.min(dur, tSec));
+    state.t = t;
+
+    const lines = Array.isArray(state.lines) ? state.lines : [];
+    const fullStr = lines.join("\n");
+    const totalChars = fullStr.replace(/\n/g, "").length;
+
+    // 1. 逐字打字机浮现（0.25s -> 3.20s）
+    const pType = clamp01((t - state.tTypeStart) / Math.max(0.2, state.tTypeDur));
+    let remain = Math.floor(pType * totalChars);
+    for (let i = 0; i < 4; i++) {
+      const s = String(lines[i] || "");
+      const take = Math.max(0, Math.min(s.length, remain));
+      remain -= take;
+      const showCaret = (pType > 0 && pType < 0.99 && take > 0 && remain === 0 && take <= s.length);
+      els.qLines[i].innerHTML = s.slice(0, take) + (showCaret ? `<span class="q-caret"></span>` : "");
+    }
+
+    const pQ = easeOutCubic(t / 0.35);
+    els.quoteMark.style.opacity = pQ.toFixed(3);
+    els.quoteMark.style.transform = `scale(${(0.75 + 0.25 * pQ).toFixed(3)})`;
+
+    if (state.mode === "chest_only") {
+      // 直接胸前横卡弹入模式
+      const pIn = easeOutCubic(t / 0.38);
+      els.fullDarkBg.style.opacity = "0";
+      els.studioBg.style.opacity = "1";
+      els.alphaPill.style.opacity = "1";
+      els.cardShell.style.opacity = pIn.toFixed(3);
+      els.cardShell.style.transform = `translate3d(0, ${((1 - pIn) * 60).toFixed(1)}px, 0) scale(${(0.92 + 0.08 * pIn).toFixed(4)})`;
+    } else {
+      // 完整两段式：0..3.55s 全屏大尺幅居中打字 → 3.55..4.00s 平滑缩落至胸前横卡！
+      const pShrink = easeInOutCubic((t - state.tShrinkStart) / Math.max(0.15, state.tShrinkDur));
+      const scale = 1.24 - 0.24 * pShrink;
+      const ty = -240 * (1 - pShrink);
+      els.cardShell.style.opacity = "1";
+      els.cardShell.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+
+      // 全屏暗底平滑淡出，露出后方口播主讲人
+      els.fullDarkBg.style.opacity = (1 - pShrink).toFixed(3);
+      els.studioBg.style.opacity = pShrink.toFixed(3);
+      els.alphaPill.style.opacity = pShrink.toFixed(3);
+      els.quotePanel.style.borderRadius = `${(4 + 10 * pShrink).toFixed(1)}px`;
+    }
+
+    if (!isChatCut) {
+      if (t < 1.65) els.sub.textContent = state.sub1 || "";
+      else if (t < state.tShrinkStart) els.sub.textContent = state.sub2 || "";
+      else els.sub.textContent = state.sub3 || "";
+    }
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) { window.addEventListener("resize", fit); fit(); }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+  if (qs.has("mode")) state.mode = qs.get("mode");
+  applyConfig();
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); }
+  else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if (state.playing) {
+      const dur = Number(state.duration) || 5.8;
+      let next = state.t + dt;
+      if (next > dur) next = 0;
+      renderAt(next);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") { Object.assign(state, msg.params || {}); applyConfig(); renderAt(state.t); }
+    else if (msg.type === "seek") { state.playing = false; renderAt(Number(msg.t) || 0); }
+    else if (msg.type === "setPlaying") { state.playing = !!msg.playing; lastTs = performance.now(); }
+    else if (msg.type === "replay") { state.playing = true; state.t = 0; lastTs = performance.now(); renderAt(0); }
+  });
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-R08", duration: state.duration };
+})();
+</script>
+</body>
+</html>

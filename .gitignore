@@ -1,0 +1,24 @@
+# macOS / Windows 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.log
+
+# 风格库回收站与未转正草稿
+风格库/_回收站/
+**/_待确认*/
+
+# 单集大体积视频、素材与导出文件（避免误提交到 Git）
+参考视频/
+素材/
+动效视频/
+projects/
+exports/
+*.mov
+*.mkv
+*.zip
+*.rar

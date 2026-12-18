@@ -1,0 +1,68 @@
+/* ==========================================================================
+ * 小Lin说动效库 · 标准运动语法与可复用动画基线（v1.0）
+ * 位置：风格库/小lin说/动效库/动效基线.css
+ * 原则：快入慢停 cubic-bezier(0.22, 1, 0.36, 1)，入场 0.25–0.45s，退场 0.2–0.3s
+ * ========================================================================== */
+
+:root {
+  --xl-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --xl-ease-pop: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --xl-ease-cam: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* M01: 胸前换字 / 垂直滚动替换（固定末字，只换首字） */
+@keyframes xlSwapOutUp {
+  0%   { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-115%); opacity: 0; }
+}
+@keyframes xlSwapInUp {
+  0%   { transform: translateY(115%); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+/* M02: S1 总板 2.5D 摄像机轻微推镜与槽位点亮 */
+@keyframes xlBoardPush {
+  0%   { transform: perspective(2600px) rotateY(10deg) rotateX(4deg) rotateZ(-2.5deg) scale(0.95); opacity: 0; }
+  100% { transform: perspective(2600px) rotateY(5deg) rotateX(2deg) rotateZ(-1.4deg) scale(1); opacity: 1; }
+}
+@keyframes xlSlotLight {
+  0%   { opacity: 0.28; transform: translateX(-24px); filter: brightness(0.7); }
+  100% { opacity: 1; transform: translateX(0); filter: brightness(1); }
+}
+
+/* M03: A2 横向抽屉 / 轨道展开（从左向右推开） */
+@keyframes xlDrawerSlide {
+  0%   { transform: translateX(-48px) scaleX(0.86); opacity: 0; }
+  100% { transform: translateX(0) scaleX(1); opacity: 1; }
+}
+
+/* M04: C1 / S4 原文 0% 起扫荧光高亮（严禁预烤高亮） */
+@keyframes xlHighlightSweep {
+  0%   { background-size: 0% 100%; }
+  100% { background-size: 100% 100%; }
+}
+
+/* M05: S5 / B1 二分撞色数据柱分段生长 */
+@keyframes xlBarGrowUp {
+  0%   { transform: scaleY(0); opacity: 0.4; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+
+/* M06: D5 去背白描边写实贴纸肩旁弹性弹入 */
+@keyframes xlStickerPop {
+  0%   { transform: translateY(36px) scale(0.68) rotate(-8deg); opacity: 0; }
+  72%  { transform: translateY(-4px) scale(1.04) rotate(2deg); opacity: 1; }
+  100% { transform: translateY(0) scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* M07: 独立卡片轻微 3D 呼吸缓摆（停留 >1.5s 防僵死） */
+@keyframes xlFloat3D {
+  0%, 100% { transform: perspective(1800px) rotateY(-3deg) translateY(0); }
+  50%      { transform: perspective(1800px) rotateY(3deg) translateY(-6px); }
+}
+
+/* M08: 全屏纸卡缩小落回口播胸前（视觉连续性跨切） */
+@keyframes xlShrinkToChest {
+  0%   { transform: translate(-50%, 0) scale(1); top: 340px; }
+  100% { transform: translate(-50%, 0) scale(0.42); top: 960px; }
+}

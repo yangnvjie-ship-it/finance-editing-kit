@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<link rel="icon" href="data:," />
+<title>M-R07 口播胸前三联青蓝渐变卡 + 破框小图标（待确认骨架）</title>
+<link rel="stylesheet" href="../../字体/字体表.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #0d1016; overflow: hidden; }
+  .viewport-shell { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  .stage {
+    width: 1080px; height: 1920px; flex: none;
+    position: absolute; left: 50%; top: 50%;
+    overflow: hidden; isolation: isolate; transform-origin: center center;
+    background: #141820;
+    font-family: var(--xl-font-sans, "PingFang SC", sans-serif);
+    --card-grad-1: #167F7A;
+    --card-grad-2: #245B84;
+    --card-grad-3: #393F8E;
+  }
+  .stage.is-chatcut { background: transparent; }
+
+  .safe-guide {
+    position: absolute; left: 108px; top: 231px; width: 864px; height: 1305px;
+    border: 2px dashed rgba(255, 82, 82, 0.72);
+    pointer-events: none; z-index: 95; display: none;
+  }
+  .stage.show-safe .safe-guide { display: block; }
+
+  /* 独立预览柔焦棚拍底景（ChatCut 自动隐藏变透明） */
+  .preview-studio-bg {
+    position: absolute; inset: 0; z-index: 1;
+    background: radial-gradient(ellipse 68% 44% at 50% 62%, rgba(235,238,244,0.92) 0%, rgba(190,196,206,0.86) 50%, rgba(122,128,140,0.96) 100%);
+  }
+  .studio-shelf {
+    position: absolute; inset: 0; opacity: 0.4;
+    background: linear-gradient(90deg, rgba(255,255,255,0.42) 0%, rgba(255,255,255,0.42) 32%, rgba(28,32,42,0.42) 32.5%, rgba(28,32,42,0.42) 67.5%, rgba(255,255,255,0.42) 68%, rgba(255,255,255,0.42) 100%);
+    filter: blur(18px);
+  }
+  .preview-alpha-pill {
+    position: absolute; left: 50%; top: 262px; transform: translateX(-50%); z-index: 5;
+    padding: 8px 20px; border-radius: 99px;
+    background: rgba(20, 24, 34, 0.44); border: 1px solid rgba(255,255,255,0.28);
+    color: rgba(255,255,255,0.88); font: 500 20px/1 var(--xl-font-sans); white-space: nowrap;
+  }
+  .stage.is-chatcut .preview-studio-bg,
+  .stage.is-chatcut .preview-alpha-pill,
+  .stage.is-chatcut .sub-preview { display: none !important; }
+
+  /* 三联并列卡总容器（严格落在安全区 x: 108..972, y: 980..1310） */
+  .trio-row {
+    position: absolute;
+    left: 112px;
+    right: 112px;
+    top: 1018px;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+
+  .trio-card {
+    position: relative;
+    height: 224px;
+    border-radius: 14px;
+    padding: 36px 12px 0;
+    background: linear-gradient(142deg, var(--card-grad-1) 0%, var(--card-grad-2) 52%, var(--card-grad-3) 100%);
+    border: 1.5px solid rgba(196, 236, 255, 0.46);
+    box-shadow:
+      0 18px 38px rgba(14, 22, 42, 0.36),
+      inset 0 1px 0 rgba(255, 255, 255, 0.34);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: visible;
+    will-change: transform, opacity, filter;
+  }
+  /* 角落极克制半透微雕花纹装饰 */
+  .trio-card::before, .trio-card::after {
+    content: "";
+    position: absolute;
+    width: 30px; height: 30px;
+    border-color: rgba(255, 255, 255, 0.2);
+    border-style: solid;
+    pointer-events: none;
+  }
+  .trio-card::before { left: 9px; bottom: 9px; border-width: 0 0 1.5px 1.5px; border-radius: 0 0 0 6px; }
+  .trio-card::after { right: 9px; bottom: 9px; border-width: 0 1.5px 1.5px 0; border-radius: 0 0 6px 0; }
+
+  .trio-zh {
+    font-family: var(--xl-font-sub, "XLGuanHei", sans-serif);
+    font-size: 46px;
+    line-height: 1.12;
+    color: #FFFFFF;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 8px rgba(10, 22, 44, 0.34);
+    white-space: nowrap;
+  }
+  .trio-en {
+    margin-top: 8px;
+    font: 500 15px/1.2 "Helvetica Neue", var(--xl-font-sans);
+    color: rgba(226, 240, 255, 0.76);
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+  }
+
+  /* 粗黑描边像素/插画风破框小图标（故意微倾并探出卡片底边） */
+  .break-icon {
+    position: absolute;
+    left: 50%;
+    bottom: -56px;
+    width: 132px;
+    height: 120px;
+    margin-left: -66px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 10px 16px rgba(12, 18, 34, 0.34));
+    will-change: transform;
+  }
+
+  .sub-preview {
+    position: absolute;
+    left: 108px; right: 108px; top: 1348px;
+    z-index: 30; text-align: center;
+    font: 400 54px/1.25 var(--xl-font-sub, "XLGuanHei", sans-serif);
+    color: #FFFFFF;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.65), 0 1px 3px rgba(0,0,0,0.9);
+    pointer-events: none; letter-spacing: 1px;
+  }
+  .svg-defs { position: absolute; width: 0; height: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<svg class="svg-defs" aria-hidden="true">
+  <defs>
+    <filter id="vb0" x="-15%" y="-35%" width="130%" height="170%"><feGaussianBlur id="vbn0" in="SourceGraphic" stdDeviation="0,0" /></filter>
+    <filter id="vb1" x="-15%" y="-35%" width="130%" height="170%"><feGaussianBlur id="vbn1" in="SourceGraphic" stdDeviation="0,0" /></filter>
+    <filter id="vb2" x="-15%" y="-35%" width="130%" height="170%"><feGaussianBlur id="vbn2" in="SourceGraphic" stdDeviation="0,0" /></filter>
+  </defs>
+</svg>
+
+<div class="viewport-shell">
+  <div class="stage" id="stage">
+    <div class="safe-guide"></div>
+    <div class="preview-studio-bg"><div class="studio-shelf"></div></div>
+    <div class="preview-alpha-pill">口播轻叠加预览 · ChatCut 导入自动透明底</div>
+
+    <div class="trio-row">
+      <!-- 卡片 1 -->
+      <div class="trio-card" id="card0">
+        <div class="trio-zh" id="zh0">做网页</div>
+        <div class="trio-en" id="en0">Web Development</div>
+        <div class="break-icon" id="ico0">
+          <svg width="132" height="114" viewBox="0 0 132 114">
+            <g transform="rotate(8 66 56)">
+              <rect x="10" y="14" width="108" height="76" rx="10" fill="#e2e8f0" stroke="#181c24" stroke-width="5"/>
+              <rect x="10" y="14" width="108" height="20" rx="8" fill="#cbd5e1" stroke="#181c24" stroke-width="5"/>
+              <circle cx="24" cy="24" r="3" fill="#181c24"/><circle cx="35" cy="24" r="3" fill="#181c24"/><circle cx="46" cy="24" r="3" fill="#181c24"/>
+              <rect x="20" y="42" width="44" height="38" rx="4" fill="#94a3b8" stroke="#181c24" stroke-width="3.5"/>
+              <rect x="72" y="42" width="36" height="15" rx="3" fill="#94a3b8" stroke="#181c24" stroke-width="3.5"/>
+              <rect x="72" y="64" width="36" height="16" rx="3" fill="#94a3b8" stroke="#181c24" stroke-width="3.5"/>
+              <polygon points="88,70 116,84 103,89 111,103 103,107 95,93 88,101" fill="#4ade80" stroke="#181c24" stroke-width="4" stroke-linejoin="round"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 卡片 2 -->
+      <div class="trio-card" id="card1">
+        <div class="trio-zh" id="zh1">编游戏</div>
+        <div class="trio-en" id="en1">Game Development</div>
+        <div class="break-icon" id="ico1">
+          <svg width="128" height="112" viewBox="0 0 128 112">
+            <g transform="rotate(7 64 56)">
+              <rect x="12" y="14" width="104" height="78" rx="10" fill="#e2e8f0" stroke="#181c24" stroke-width="5"/>
+              <rect x="20" y="34" width="88" height="48" rx="5" fill="#1e2430" stroke="#181c24" stroke-width="3.5"/>
+              <circle cx="25" cy="24" r="3" fill="#181c24"/><circle cx="36" cy="24" r="3" fill="#181c24"/><circle cx="47" cy="24" r="3" fill="#181c24"/>
+              <text x="64" y="69" text-anchor="middle" font-family="Menlo,monospace" font-weight="800" font-size="30" fill="#4ade80">&lt;/&gt;</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 卡片 3 -->
+      <div class="trio-card" id="card2">
+        <div class="trio-zh" id="zh2">做小应用</div>
+        <div class="trio-en" id="en2">App Development</div>
+        <div class="break-icon" id="ico2">
+          <svg width="120" height="122" viewBox="0 0 120 122">
+            <g transform="rotate(14 60 61)">
+              <rect x="26" y="8" width="68" height="106" rx="12" fill="#e2e8f0" stroke="#181c24" stroke-width="5"/>
+              <rect x="34" y="20" width="52" height="72" rx="4" fill="#1e2430" stroke="#181c24" stroke-width="3.5"/>
+              <rect x="42" y="29" width="15" height="15" rx="3" fill="#4ade80"/>
+              <rect x="63" y="29" width="15" height="15" rx="3" fill="#86efac"/>
+              <rect x="42" y="50" width="15" height="15" rx="3" fill="#86efac"/>
+              <rect x="63" y="50" width="15" height="15" rx="3" fill="#4ade80"/>
+              <circle cx="60" cy="102" r="4" fill="#181c24"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="sub-preview" id="subPreview"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const root = document.currentScript ? document.currentScript.getRootNode() : document;
+  const isChatCut = root !== document;
+  const stage = (root.getElementById && root.getElementById("stage")) ||
+    (root.querySelector && root.querySelector("#stage")) ||
+    document.getElementById("stage");
+  if (!stage) return;
+  if (isChatCut) stage.classList.add("is-chatcut");
+
+  const DEFAULT_PARAMS = /*__PARAMS_START__*/{
+    "duration": 4.2,
+    "items": [
+      { "zh": "做网页", "en": "Web Development", "tIn": 0.10 },
+      { "zh": "编游戏", "en": "Game Development", "tIn": 0.90 },
+      { "zh": "做小应用", "en": "App Development", "tIn": 1.62 }
+    ],
+    "cardDur": 0.34,
+    "subs": ["做网页", "编游戏", "做小应用", "甚至已经开始上架 App Store"],
+    "sfxCues": [
+      { "t": 0.10, "cat": "弹出点亮", "action": "卡片1「做网页」纵向动态模糊上弹入场", "sfxId": "" },
+      { "t": 0.90, "cat": "弹出点亮", "action": "卡片2「编游戏」卡口播上弹入场", "sfxId": "" },
+      { "t": 1.62, "cat": "弹出点亮", "action": "卡片3「做小应用」卡口播上弹入场", "sfxId": "" }
+    ]
+  }/*__PARAMS_END__*/;
+
+  const state = Object.assign({}, DEFAULT_PARAMS, { showSafe: false, playing: true, t: 0 });
+  const cards = [0,1,2].map(i => stage.querySelector("#card" + i));
+  const icos = [0,1,2].map(i => stage.querySelector("#ico" + i));
+  const blurs = [0,1,2].map(i => document.getElementById("vbn" + i));
+  const sub = stage.querySelector("#subPreview");
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutQuart(x) { x = clamp01(x); return 1 - Math.pow(1 - x, 4); }
+  function easeOutBack(x) { x = clamp01(x); const c1 = 1.15, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+
+  function applyConfig() {
+    stage.classList.toggle("show-safe", !!state.showSafe);
+    (state.items || []).forEach((it, i) => {
+      const z = stage.querySelector("#zh" + i), e = stage.querySelector("#en" + i);
+      if (z && it.zh !== undefined) z.textContent = it.zh;
+      if (e && it.en !== undefined) e.textContent = it.en;
+    });
+  }
+
+  function renderAt(tSec) {
+    const dur = Number(state.duration) || 4.2;
+    const t = Math.max(0, Math.min(dur, tSec));
+    state.t = t;
+    const cDur = Number(state.cardDur) || 0.34;
+    const items = state.items || [];
+
+    for (let i = 0; i < 3; i++) {
+      const tIn = (items[i] && items[i].tIn !== undefined) ? items[i].tIn : (0.1 + i * 0.78);
+      const u = clamp01((t - tIn) / cDur);
+      const pY = easeOutQuart(u);
+      const pS = easeOutBack(u);
+      const ty = (1 - pY) * 280;
+      const sc = 0.86 + 0.14 * pS;
+      cards[i].style.opacity = clamp01(u * 2.5).toFixed(3);
+      cards[i].style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+
+      let by = 0;
+      if (u > 0.01 && u < 0.92) {
+        by = Math.pow(1 - u, 2.2) * Math.sin(Math.min(1, u * 5) * Math.PI * 0.5) * 20;
+      }
+      if (blurs[i]) {
+        if (by > 0.3) {
+          blurs[i].setAttribute("stdDeviation", `0,${by.toFixed(2)}`);
+          cards[i].style.filter = `url(#vb${i})`;
+        } else {
+          blurs[i].setAttribute("stdDeviation", "0,0");
+          cards[i].style.filter = "none";
+        }
+      }
+
+      // 破框小图标到位后极轻呼吸悬浮
+      const floatY = u >= 1 ? Math.sin((t - tIn) * 3.2 + i * 1.3) * 4.5 : 0;
+      const floatR = u >= 1 ? Math.sin((t - tIn) * 2.4 + i * 1.7) * 2.2 : 0;
+      icos[i].style.transform = `translate3d(0, ${floatY.toFixed(1)}px, 0) rotate(${floatR.toFixed(2)}deg)`;
+    }
+
+    if (!isChatCut) {
+      const subs = state.subs || [];
+      if (t < 0.85) sub.textContent = subs[0] || "";
+      else if (t < 1.58) sub.textContent = subs[1] || "";
+      else if (t < 2.55) sub.textContent = subs[2] || "";
+      else sub.textContent = subs[3] || "";
+    }
+  }
+
+  function fit() {
+    if (isChatCut) return;
+    const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  if (!isChatCut) { window.addEventListener("resize", fit); fit(); }
+
+  const qs = new URLSearchParams(window.location.search);
+  if (qs.has("safe")) state.showSafe = qs.get("safe") === "1";
+  applyConfig();
+  if (qs.has("t")) { state.playing = false; renderAt(Number(qs.get("t")) || 0); }
+  else renderAt(0);
+
+  let lastTs = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    if (state.playing) {
+      const dur = Number(state.duration) || 4.2;
+      let next = state.t + dt;
+      if (next > dur) next = 0;
+      renderAt(next);
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  window.addEventListener("message", (e) => {
+    const msg = e.data || {};
+    if (msg.type === "updateParams") { Object.assign(state, msg.params || {}); applyConfig(); renderAt(state.t); }
+    else if (msg.type === "seek") { state.playing = false; renderAt(Number(msg.t) || 0); }
+    else if (msg.type === "setPlaying") { state.playing = !!msg.playing; lastTs = performance.now(); }
+    else if (msg.type === "replay") { state.playing = true; state.t = 0; lastTs = performance.now(); renderAt(0); }
+  });
+  window.renderAt = renderAt;
+  window.MODULE_META = { id: "M-R07", duration: state.duration };
+})();
+</script>
+</body>
+</html>
